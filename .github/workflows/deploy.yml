@@ -1,0 +1,34 @@
+# Bygger sajten med Astro och publicerar den på GitHub Pages
+# varje gång något laddas upp till main.
+name: Publicera sajten
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # gör att man också kan starta den för hand på GitHub
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: withastro/action@v4
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
