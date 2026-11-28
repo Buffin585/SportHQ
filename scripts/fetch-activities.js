@@ -55,52 +55,76 @@ function waitForNextQuarter() {
   return new Promise((resolve) => setTimeout(resolve, waitMs));
 }
 
+// Ett anrop till Strava. Väntar automatiskt om vi har nått gränsen.
+// Svarar med { ok, status, data }.
+async function getActivities(accessToken, params) {
+  const url = "https://www.strava.com/api/v3/athlete/activities?" + new URLSearchParams(params);
+  while (true) {
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (response.status === 429) {
+      await waitForNextQuarter();
+      continue;
+    }
+    const data = response.ok ? await response.json() : await response.text();
+    return { ok: response.ok, status: response.status, data };
+  }
+}
+
+const toSeconds = (isoDate) => Math.floor(new Date(isoDate).getTime() / 1000);
+const toDate = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 10);
+
 // 2. Hämta alla aktiviteter.
-// Vi frågar efter "aktiviteter före den äldsta vi redan har fått" och går bakåt i tiden.
-// Vissa gamla aktiviteter är trasiga hos Strava och får en hel grupp att misslyckas.
-// Då provar vi mindre grupper (200 → 50 → 10 → 1), och hoppar till sist över den trasiga.
+// Vi går bakåt i tiden: "ge mig aktiviteter före den äldsta jag redan har".
+//
+// Vissa gamla aktiviteter är trasiga hos Strava, och då misslyckas hela anropet.
+// - Först provar vi mindre grupper (200 → 50 → 10 → 1).
+// - Går inte ens en enda att hämta hoppar vi bakåt i allt större kliv
+//   (1 min, 2 min, 4 min ...) tills det fungerar igen.
+// - Efteråt fyller vi i luckan vi hoppade över, men från andra hållet
+//   (äldst först), så att vi bara missar själva den trasiga aktiviteten.
 async function fetchAllActivities(accessToken) {
   const sizes = [200, 50, 10, 1];
   let sizeIndex = 0;
   let fetchedAtSmallSize = 0;
   const byId = new Map();
+  const skippedGaps = [];
   let before = Math.floor(Date.now() / 1000) + 86400; // från och med i morgon
 
   while (true) {
-    const perPage = sizes[sizeIndex];
-    const url = `https://www.strava.com/api/v3/athlete/activities?per_page=${perPage}&before=${before}`;
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const result = await getActivities(accessToken, { per_page: sizes[sizeIndex], before });
 
-    if (response.status === 429) {
-      await waitForNextQuarter();
-      continue;
-    }
-
-    if (response.status === 404 || response.status >= 500) {
+    if (result.status === 404 || result.status >= 500) {
       if (sizeIndex < sizes.length - 1) {
         sizeIndex++; // prova en mindre grupp
-      } else {
-        // Inte ens en enda aktivitet går att hämta här: hoppa en minut bakåt
-        console.log(`Hoppar över en trasig aktivitet strax före ${new Date(before * 1000).toISOString()}`);
-        before -= 60;
+        continue;
       }
-      continue;
+      // Hoppa bakåt i allt större kliv tills vi kommer förbi den trasiga aktiviteten
+      const gapEnd = before;
+      let step = 60;
+      let found = null;
+      while (!found) {
+        before = gapEnd - step;
+        const retry = await getActivities(accessToken, { per_page: 1, before });
+        if (retry.ok) found = retry;
+        else if (retry.status === 404 || retry.status >= 500) step *= 2;
+        else throw new Error(`Strava svarade ${retry.status}: ${retry.data}`);
+      }
+      skippedGaps.push({ after: before, before: gapEnd });
+      console.log(`Hoppade över trasigt ställe mellan ${toDate(before)} och ${toDate(gapEnd)}`);
+      if (found.data.length === 0) break; // inget äldre finns
+      continue; // fortsätt bakåt från nya `before`
     }
 
-    if (!response.ok) {
-      throw new Error(`Strava svarade ${response.status}: ${await response.text()}`);
-    }
+    if (!result.ok) throw new Error(`Strava svarade ${result.status}: ${result.data}`);
 
-    const batch = await response.json();
+    const batch = result.data;
     if (batch.length === 0) break;
     for (const activity of batch) byId.set(activity.id, activity);
 
     // Svaret är sorterat nyast först, så sista aktiviteten är den äldsta
-    before = Math.floor(new Date(batch.at(-1).start_date).getTime() / 1000);
+    before = toSeconds(batch.at(-1).start_date);
 
-    // Efter att ha tagit oss förbi det krångliga stället går vi tillbaka till stora grupper
+    // När vi har tagit oss förbi det krångliga stället går vi tillbaka till stora grupper
     if (sizeIndex > 0) {
       fetchedAtSmallSize += batch.length;
       if (fetchedAtSmallSize >= 200) {
@@ -108,9 +132,26 @@ async function fetchAllActivities(accessToken) {
         fetchedAtSmallSize = 0;
       }
     }
-    console.log(`Hämtat ${byId.size} aktiviteter (tillbaka till ${batch.at(-1).start_date.slice(0, 10)})`);
+    console.log(`Hämtat ${byId.size} aktiviteter (tillbaka till ${toDate(before)})`);
   }
-  return [...byId.values()];
+
+  // Fyll i luckorna från det äldre hållet. Med `after` ger Strava äldst först.
+  for (const gap of skippedGaps) {
+    let after = gap.after;
+    let recovered = 0;
+    while (true) {
+      const result = await getActivities(accessToken, { per_page: 1, after, before: gap.before });
+      if (!result.ok || result.data.length === 0) break; // trasig aktivitet nådd, eller luckan slut
+      const activity = result.data[0];
+      if (byId.has(activity.id)) break;
+      byId.set(activity.id, activity);
+      recovered++;
+      after = toSeconds(activity.start_date);
+    }
+    console.log(`Lucka ${toDate(gap.after)}–${toDate(gap.before)}: räddade ${recovered} aktiviteter`);
+  }
+
+  return { activities: [...byId.values()], skippedGaps };
 }
 
 // 3. Ta bort platsdata som kan avslöja var du bor
@@ -120,10 +161,14 @@ function removeLocation(activity) {
 }
 
 const accessToken = await getAccessToken();
-const activities = (await fetchAllActivities(accessToken))
+const { activities: raw, skippedGaps } = await fetchAllActivities(accessToken);
+const activities = raw
   .map(removeLocation)
   .sort((a, b) => b.start_date.localeCompare(a.start_date));
 
 fs.mkdirSync("data", { recursive: true });
 fs.writeFileSync(OUT_FILE, JSON.stringify(activities, null, 2) + "\n");
 console.log(`\n✅ Sparade ${activities.length} aktiviteter i ${OUT_FILE}`);
+if (skippedGaps.length > 0) {
+  console.log(`⚠️  ${skippedGaps.length} trasiga ställen hos Strava hoppades över (se ovan).`);
+}
