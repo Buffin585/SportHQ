@@ -10,3 +10,6 @@ node_modules/
 # Astro (byggs om automatiskt)
 dist/
 .astro/
+
+# Originalbilder på skor (bara lokalt, förminskade kopior hamnar i public/gear/)
+bilder-skor/

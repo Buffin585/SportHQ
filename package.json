@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "auth": "node scripts/strava-auth.js",
-    "fetch": "node scripts/fetch-activities.js"
+    "fetch": "node scripts/fetch-activities.js",
+    "fetch-gear": "node scripts/fetch-gear.js"
   },
   "dependencies": {
     "astro": "^7.4.13"

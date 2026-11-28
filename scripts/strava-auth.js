@@ -27,6 +27,7 @@ if (!clientId || !clientSecret) {
 
 // Länken där du godkänner appen.
 // "activity:read_all" betyder: får läsa alla aktiviteter, även privata.
+// "profile:read_all" behövs för att se all utrustning, även skor utan pass.
 const authUrl =
   "https://www.strava.com/oauth/authorize?" +
   new URLSearchParams({
@@ -34,7 +35,7 @@ const authUrl =
     response_type: "code",
     redirect_uri: REDIRECT_URI,
     approval_prompt: "force",
-    scope: "read,activity:read_all",
+    scope: "read,activity:read_all,profile:read_all",
   });
 
 // Den tillfälliga servern som tar emot svaret från Strava
@@ -55,9 +56,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (!scope.includes("activity:read_all")) {
-    res.end("Du måste kryssa i att appen får läsa dina aktiviteter. Kör skriptet igen.");
-    console.error("Behörigheten för aktiviteter saknas. Kör igen och lämna rutan ikryssad.");
+  if (!scope.includes("activity:read_all") || !scope.includes("profile:read_all")) {
+    res.end("Du måste kryssa i alla rutor (aktiviteter och profil). Kör skriptet igen.");
+    console.error("Behörighet saknas. Kör igen och lämna alla rutor ikryssade.");
     server.close();
     return;
   }

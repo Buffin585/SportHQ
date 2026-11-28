@@ -1,8 +1,84 @@
 ---
+// Utrustning: skor och cyklar med hur långt de har gått.
+// Namn, distans och gräns kommer från Strava (data/gear.json).
+// Antal pass och datum räknar vi fram från dina aktiviteter.
 import Layout from "../layouts/Layout.astro";
-import ComingSoon from "../components/ComingSoon.astro";
+import GearCard from "../components/GearCard.astro";
+import gearList from "../../data/gear.json";
+import activities from "../../data/activities.json";
+import { localDate } from "../lib/running.js";
+import fs from "node:fs";
+
+// Finns det en thumbnail i public/gear/<id>.jpg? (görs med scripts/gear-thumb.sh)
+const thumbFor = (id) => (fs.existsSync(`public/gear/${id}.jpg`) ? `/gear/${id}.jpg` : null);
+
+// Räkna pass, första och senaste användning per utrustning
+const usage = new Map();
+for (const a of activities) {
+  if (!a.gear_id) continue;
+  const date = localDate(a);
+  const u = usage.get(a.gear_id) ?? { uses: 0, firstUse: date, lastUse: date };
+  u.uses += 1;
+  if (date < u.firstUse) u.firstUse = date;
+  if (date > u.lastUse) u.lastUse = date;
+  usage.set(a.gear_id, u);
+}
+
+const gear = gearList
+  .map((g) => ({
+    ...g,
+    ...(usage.get(g.id) ?? { uses: 0, firstUse: null, lastUse: null }),
+    thumb: thumbFor(g.id),
+  }))
+  .sort((a, b) => (b.lastUse ?? 0) - (a.lastUse ?? 0)); // senast använd först
+
+const activeShoes = gear.filter((g) => g.type === "shoe" && !g.retired);
+const bikes = gear.filter((g) => g.type === "bike");
+const retiredShoes = gear.filter((g) => g.type === "shoe" && g.retired);
 ---
 
 <Layout title="Utrustning">
-  <ComingSoon text="Skor och annan utrustning, med hur långt de har gått." />
+  <h2>Skor</h2>
+  <p class="sub">{activeShoes.length} i bruk · senast använda först</p>
+  <div class="grid">
+    {activeShoes.map((g) => <GearCard gear={g} />)}
+  </div>
+
+  {bikes.length > 0 && (
+    <>
+      <h2>Cyklar</h2>
+      <p class="sub">{bikes.length} st</p>
+      <div class="grid">
+        {bikes.map((g) => <GearCard gear={g} />)}
+      </div>
+    </>
+  )}
+
+  {retiredShoes.length > 0 && (
+    <details>
+      <summary>Visa pensionerade skor ({retiredShoes.length})</summary>
+      <div class="grid">
+        {retiredShoes.map((g) => <GearCard gear={g} />)}
+      </div>
+    </details>
+  )}
 </Layout>
+
+<style>
+  h2 { margin-top: 8px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  details { margin-top: 8px; }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 10px 0;
+    margin-bottom: 12px;
+  }
+  summary:hover { color: var(--text); }
+</style>
