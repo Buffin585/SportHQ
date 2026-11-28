@@ -39,3 +39,44 @@ export function personalRecords(activities, efforts, years) {
 
 // Länk till passet på Strava
 export const stravaUrl = (activity) => `https://www.strava.com/activities/${activity.id}`;
+
+// Satte ett pass något High score? Jämför passets tider med alla pass FÖRE det.
+// Svarar med t.ex. [{ label: "5 km", seconds: 1320, kind: "pb" }, { ..., kind: "year", year: 2026 }]
+// "pb" = nytt personbästa genom alla år, "year" = årsbästa (men inte personbästa).
+export function highScoresFor(activity, activities, efforts) {
+  const mine = efforts[String(activity.id)];
+  if (!mine) return [];
+
+  const startOf = new Map(activities.map((a) => [String(a.id), a.start_date_local]));
+  const year = activity.start_date_local.slice(0, 4);
+  const earlier = Object.entries(efforts).filter(([id]) => {
+    const start = startOf.get(id);
+    return start && start < activity.start_date_local;
+  });
+
+  // Är alla tidigare löppass kontrollerade? Annars kan ett äldre rekord saknas,
+  // och då säger vi inte "personbästa" (eller "årsbästa" om det gäller samma år).
+  const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
+  const unchecked = activities.filter(
+    (a) => RUN_TYPES.includes(a.sport_type) && !a.manual && a.start_date_local < activity.start_date_local && !(String(a.id) in efforts),
+  );
+  const allChecked = unchecked.length === 0;
+  const yearChecked = !unchecked.some((a) => a.start_date_local.startsWith(year));
+
+  const results = [];
+  for (const d of DISTANCES) {
+    const seconds = mine[d.key];
+    if (!seconds) continue;
+    let bestEver = Infinity;
+    let bestThisYear = Infinity;
+    for (const [id, times] of earlier) {
+      const t = times[d.key];
+      if (!t) continue;
+      bestEver = Math.min(bestEver, t);
+      if (startOf.get(id).startsWith(year)) bestThisYear = Math.min(bestThisYear, t);
+    }
+    if (allChecked && seconds < bestEver) results.push({ ...d, seconds, kind: "pb" });
+    else if (yearChecked && seconds < bestThisYear) results.push({ ...d, seconds, kind: "year", year: Number(year) });
+  }
+  return results;
+}

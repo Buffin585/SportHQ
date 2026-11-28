@@ -5,6 +5,7 @@ import fs from "node:fs";
 import gear from "../../data/gear.json";
 import { formatDuration, formatPace } from "../lib/running.js";
 import { latestWithAverage, sportName, speedKind } from "../lib/latest.js";
+import { highScoresFor } from "../lib/records.js";
 
 interface Props {
   activities: any[];
@@ -16,6 +17,13 @@ const { latest: a, average: avg } = latestWithAverage(activities);
 const ROUTES_FILE = "data/routes.json";
 const routes = fs.existsSync(ROUTES_FILE) ? JSON.parse(fs.readFileSync(ROUTES_FILE, "utf8")) : {};
 const polyline = routes[a.id] ?? null;
+
+// Satte passet något High score? (personbästa eller årsbästa på 1 km–maraton)
+const EFFORTS_FILE = "data/best-efforts.json";
+const efforts = fs.existsSync(EFFORTS_FILE) ? JSON.parse(fs.readFileSync(EFFORTS_FILE, "utf8")) : {};
+const highScores = highScoresFor(a, activities, efforts);
+const pbs = highScores.filter((h) => h.kind === "pb");
+const yearBests = highScores.filter((h) => h.kind === "year");
 
 // Sko eller cykel
 const g = a.gear_id ? gear.find((x) => x.id === a.gear_id) : null;
@@ -70,8 +78,24 @@ const details = [
       </h2>
       <p class="when">{day} · {clock}</p>
     </div>
-    {a.pr_count > 0 && <span class="pr">🏆 {a.pr_count} PR</span>}
   </header>
+
+  {highScores.length > 0 && (
+    <a class="highscore" href="/high-score/">
+      {pbs.length > 0 && (
+        <span>
+          🏆 <strong>Nytt personbästa!</strong>{" "}
+          {pbs.map((h) => `${h.label} ${formatDuration(h.seconds)}`).join(" · ")}
+        </span>
+      )}
+      {yearBests.length > 0 && (
+        <span>
+          ⭐ <strong>Årsbästa {yearBests[0].year}:</strong>{" "}
+          {yearBests.map((h) => `${h.label} ${formatDuration(h.seconds)}`).join(" · ")}
+        </span>
+      )}
+    </a>
+  )}
 
   <div class:list={["body", { "has-map": polyline }]}>
     <div>
@@ -151,7 +175,20 @@ const details = [
   h2 a { color: inherit; text-decoration: none; }
   h2 a:hover { text-decoration: underline; }
   .when { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
-  .pr { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+  .highscore {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: -6px 0 18px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 0.92rem;
+    text-decoration: none;
+  }
+  .highscore:hover { text-decoration: underline; }
+  .highscore strong { color: var(--accent); }
 
   .body { display: grid; gap: 20px; }
   .body.has-map { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
