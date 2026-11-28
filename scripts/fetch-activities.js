@@ -1,12 +1,15 @@
-// Hämtar alla dina aktiviteter från Strava och sparar dem i data/activities.json.
+// Hämtar dina aktiviteter från Strava och sparar dem i data/activities.json.
 //
 // Steg:
 // 1. Byt refresh token mot en färsk åtkomstnyckel (gäller ca 6 timmar).
-// 2. Hämta aktiviteter sida för sida (200 per sida) tills det är tomt.
+// 2. Hämta aktiviteter:
+//    - Vanligt läge: bara den senaste veckan, som slås ihop med det vi redan har.
+//    - Fullt läge (--full): allt från början.
 // 3. Ta bort platsdata (karta, start-/målkoordinater) eftersom repot är publikt.
 // 4. Spara som JSON, nyaste först.
 //
-// Kör med:  npm run fetch
+// Kör med:  npm run fetch            (senaste veckan)
+//           npm run fetch -- --full  (allt)
 
 import fs from "node:fs";
 
@@ -38,11 +41,16 @@ async function getAccessToken() {
   if (!response.ok) throw new Error("Kunde inte förnya token: " + JSON.stringify(data));
 
   // Strava kan ibland ge en ny refresh token. Spara den i så fall lokalt.
-  if (data.refresh_token !== STRAVA_REFRESH_TOKEN && fs.existsSync(ENV_FILE)) {
-    const env = fs.readFileSync(ENV_FILE, "utf8")
-      .replace(/^STRAVA_REFRESH_TOKEN=.*$/m, `STRAVA_REFRESH_TOKEN=${data.refresh_token}`);
-    fs.writeFileSync(ENV_FILE, env);
-    console.log("Ny refresh token sparad i .env");
+  if (data.refresh_token !== STRAVA_REFRESH_TOKEN) {
+    if (fs.existsSync(ENV_FILE)) {
+      const env = fs.readFileSync(ENV_FILE, "utf8")
+        .replace(/^STRAVA_REFRESH_TOKEN=.*$/m, `STRAVA_REFRESH_TOKEN=${data.refresh_token}`);
+      fs.writeFileSync(ENV_FILE, env);
+      console.log("Ny refresh token sparad i .env");
+    } else {
+      // I GitHub Actions kan vi inte spara den. Gamla nyckeln slutar snart gälla.
+      console.log("::warning::Strava har gett en ny refresh token. Kör `npm run auth` lokalt och uppdatera GitHub Secret STRAVA_REFRESH_TOKEN.");
+    }
   }
   return data.access_token;
 }
@@ -160,8 +168,41 @@ function removeLocation(activity) {
   return rest;
 }
 
+// 2b. Hämta bara de senaste dagarna (vanligt läge).
+// Vi tar en vecka bakåt från senaste passet vi har, så att ändringar du gjort
+// i Strava (namn, distans, raderade pass) också kommer med.
+const RECENT_DAYS = 7;
+
+async function fetchRecentActivities(accessToken, existing) {
+  const newest = existing[0]?.start_date;
+  const after = toSeconds(newest) - RECENT_DAYS * 86400;
+  const recent = [];
+  for (let page = 1; ; page++) {
+    const result = await getActivities(accessToken, { per_page: 200, page, after });
+    if (!result.ok) throw new Error(`Strava svarade ${result.status}: ${result.data}`);
+    if (result.data.length === 0) break;
+    recent.push(...result.data);
+  }
+  console.log(`Hämtade ${recent.length} aktiviteter sedan ${toDate(after)}`);
+
+  // Behåll allt äldre än `after`, ersätt resten med det Strava har nu
+  const older = existing.filter((a) => toSeconds(a.start_date) <= after);
+  return [...older, ...recent];
+}
+
+const fullMode = process.argv.includes("--full") || !fs.existsSync(OUT_FILE);
 const accessToken = await getAccessToken();
-const { activities: raw, skippedGaps } = await fetchAllActivities(accessToken);
+
+let raw;
+let skippedGaps = [];
+if (fullMode) {
+  console.log("Fullt läge: hämtar alla aktiviteter");
+  ({ activities: raw, skippedGaps } = await fetchAllActivities(accessToken));
+} else {
+  const existing = JSON.parse(fs.readFileSync(OUT_FILE, "utf8"));
+  raw = await fetchRecentActivities(accessToken, existing);
+}
+
 const activities = raw
   .map(removeLocation)
   .sort((a, b) => b.start_date.localeCompare(a.start_date));

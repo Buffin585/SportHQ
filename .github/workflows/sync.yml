@@ -1,0 +1,45 @@
+# Hämtar nya pass från Strava varje dag och sparar dem i data/activities.json.
+# Om något har ändrats committas filen, och då startar "Publicera sajten".
+name: Synka Strava
+
+on:
+  schedule:
+    # Varje dag kl. 04:00 UTC = 05:00 svensk vintertid (06:00 sommartid)
+    - cron: "0 4 * * *"
+  workflow_dispatch: # gör att man också kan starta den för hand på GitHub
+
+permissions:
+  contents: write # behövs för att kunna committa ny data
+
+concurrency:
+  group: strava-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Hämta nya pass från Strava
+        run: npm run fetch
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+
+      - name: Committa om något har ändrats
+        run: |
+          if git diff --quiet data/; then
+            echo "Inga nya pass."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/activities.json
+            git commit -m "Ny träningsdata från Strava"
+            git push
+          fi
