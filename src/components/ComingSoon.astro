@@ -1,0 +1,27 @@
+---
+// En enkel "kommer snart"-ruta för sidor vi inte har byggt än.
+interface Props {
+  text: string; // kort beskrivning av vad sidan ska innehålla
+}
+const { text } = Astro.props;
+---
+
+<section class="card soon">
+  <p class="badge">Kommer snart</p>
+  <p>{text}</p>
+</section>
+
+<style>
+  .soon { text-align: center; padding: 48px 24px; }
+  .badge {
+    display: inline-block;
+    margin: 0 0 12px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  p { margin: 0; color: var(--muted); }
+</style>

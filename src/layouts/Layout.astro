@@ -1,0 +1,188 @@
+---
+// Gemensam layout för alla sidor: logga, meny till vänster och innehåll till höger.
+// Sidorna använder den så här:  <Layout title="High score"> ...innehåll... </Layout>
+
+interface Props {
+  title: string; // sidans rubrik
+}
+const { title } = Astro.props;
+
+// Menyn. Lägg till eller ändra val här, så uppdateras alla sidor.
+const menu = [
+  { href: "/", label: "Dashboard", icon: "▦" },
+  { href: "/traningsplan/", label: "Träningsplan", icon: "◷" },
+  { href: "/high-score/", label: "High score", icon: "★" },
+  { href: "/utrustning/", label: "Utrustning", icon: "◆" },
+  { href: "/halsa/", label: "Hälsa", icon: "♥" },
+];
+
+// Vilken sida står vi på? (tål både /halsa och /halsa/)
+const current = Astro.url.pathname.replace(/\/?$/, "/");
+const pageTitle = title === "Dashboard" ? "SportHQ" : `${title} · SportHQ`;
+---
+
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content="Johans träning, hämtad från Strava" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <a class="logo" href="/">Sport<span>HQ</span></a>
+        <nav aria-label="Huvudmeny">
+          {menu.map((item) => (
+            <a
+              href={item.href}
+              class:list={["nav-item", { active: current === item.href }]}
+              aria-current={current === item.href ? "page" : undefined}
+            >
+              <span class="icon" aria-hidden="true">{item.icon}</span>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <a class="home" href="https://duomilia.se">← duomilia.se</a>
+      </aside>
+
+      <main>
+        <h1>{title}</h1>
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #f6f5f1;
+    --surface: #ffffff;
+    --text: #1c1c1a;
+    --muted: #6b6a64;
+    --border: #e5e3dc;
+    --accent: #e4572e;
+    --accent-soft: #fbe6de;
+    --bar: #e4572e;
+    --bar-empty: #ece9e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614;
+      --surface: #1f1f1c;
+      --text: #f1f0eb;
+      --muted: #9b9a93;
+      --border: #32312d;
+      --accent: #ff7a50;
+      --accent-soft: #3a2620;
+      --bar: #ff7a50;
+      --bar-empty: #2a2926;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+  h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 20px;
+    margin-bottom: 24px;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+
+<style>
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Menyn till vänster */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 28px 16px;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: inherit;
+    text-decoration: none;
+    padding: 0 10px;
+  }
+  .logo span { color: var(--accent); }
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); }
+  .icon { width: 1.2em; text-align: center; }
+  .home {
+    margin-top: auto;
+    padding: 0 10px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .home:hover { color: var(--text); }
+
+  /* Innehållet */
+  main {
+    width: 100%;
+    max-width: 860px;
+    padding: 36px 32px 64px;
+  }
+  h1 { font-size: 1.9rem; margin: 0 0 24px; letter-spacing: -0.02em; }
+
+  /* Mobil: menyn blir en rad högst upp som går att svepa i sidled */
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: sticky;
+      z-index: 10;
+      height: auto;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .logo { font-size: 1.2rem; padding: 0; flex-shrink: 0; }
+    nav { flex-direction: row; gap: 4px; }
+    .nav-item { padding: 6px 10px; font-size: 0.9rem; }
+    .icon { display: none; }
+    .home { display: none; }
+    main { padding: 24px 16px 48px; }
+    h1 { font-size: 1.5rem; margin-bottom: 16px; }
+  }
+</style>

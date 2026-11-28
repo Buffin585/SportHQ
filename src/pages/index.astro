@@ -1,7 +1,8 @@
 ---
-// Startsidan för SportHQ.
+// Dashboard – startsidan för SportHQ.
 // Allt här uppe körs när sajten BYGGS, inte när någon besöker den.
 // Vi läser in aktiviteterna från JSON-filen och räknar fram det vi vill visa.
+import Layout from "../layouts/Layout.astro";
 import activities from "../../data/activities.json";
 import {
   onlyRuns,
@@ -23,155 +24,94 @@ const totalMeters12 = weeks.reduce((sum, w) => sum + w.meters, 0);
 const updated = formatDate(localDate(activities[0]));
 ---
 
-<html lang="sv">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SportHQ</title>
-    <meta name="description" content="Johans löpning, hämtad från Strava" />
-    <style>
-      :root {
-        --bg: #f6f5f1;
-        --surface: #ffffff;
-        --text: #1c1c1a;
-        --muted: #6b6a64;
-        --border: #e5e3dc;
-        --accent: #e4572e;
-        --bar: #e4572e;
-        --bar-empty: #ece9e1;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #161614;
-          --surface: #1f1f1c;
-          --text: #f1f0eb;
-          --muted: #9b9a93;
-          --border: #32312d;
-          --accent: #ff7a50;
-          --bar: #ff7a50;
-          --bar-empty: #2a2926;
-        }
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-        line-height: 1.5;
-      }
-      main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
-      header { margin-bottom: 40px; }
-      h1 { font-size: 2.25rem; margin: 0; letter-spacing: -0.02em; }
-      h1 span { color: var(--accent); }
-      header p { margin: 4px 0 0; color: var(--muted); }
-      header a { color: inherit; }
-      h2 { font-size: 1.15rem; margin: 0 0 4px; }
-      .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
-      section {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 24px 20px;
-        margin-bottom: 24px;
-      }
-      .num { font-variant-numeric: tabular-nums; }
+<Layout title="Dashboard">
+  <section class="card">
+    <h2>Löpdistans per vecka</h2>
+    <p class="sub">
+      Senaste 12 veckorna · totalt <span class="num">{formatKm(totalMeters12, 0)} km</span>
+    </p>
+    <div class="chart">
+      {weeks.map((w) => (
+        <div class="col" title={`Vecka ${w.week}: ${formatKm(w.meters)} km, ${w.runs} pass`}>
+          <span class="value num">{w.meters > 0 ? formatKm(w.meters, 0) : ""}</span>
+          <div
+            class:list={["bar", { empty: w.meters === 0 }]}
+            style={`height: ${(w.meters / maxWeekMeters) * 100}%`}
+          ></div>
+        </div>
+      ))}
+    </div>
+    <div class="labels">
+      {weeks.map((w) => <span>v.{w.week}</span>)}
+    </div>
+  </section>
 
-      /* Veckodiagram */
-      .chart {
-        display: grid;
-        grid-template-columns: repeat(12, 1fr);
-        gap: 6px;
-        align-items: end;
-        height: 180px;
-      }
-      .col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
-      .value { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
-      .bar { width: 100%; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 2px; }
-      .bar.empty { background: var(--bar-empty); }
-      .labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 6px; }
-      .labels span { text-align: center; font-size: 0.72rem; color: var(--muted); }
-
-      /* Tabell */
-      .table-wrap { overflow-x: auto; margin: 0 -4px; }
-      table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-      th, td { padding: 10px 4px; text-align: right; white-space: nowrap; }
-      th:first-child, td:first-child { text-align: left; width: 100%; }
-      th:not(:first-child), td:not(:first-child) { padding-left: 14px; }
-      th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
-      tbody tr + tr td { border-top: 1px solid var(--border); }
-      .name { display: block; font-size: 0.8rem; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-
-      footer { color: var(--muted); font-size: 0.85rem; text-align: center; }
-      @media (max-width: 520px) {
-        .value { font-size: 0.6rem; }
-        .labels span { font-size: 0.6rem; }
-        .name { max-width: 130px; }
-        section { padding: 20px 14px; }
-        table { font-size: 0.88rem; }
-        th:not(:first-child), td:not(:first-child) { padding-left: 10px; }
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <header>
-        <h1>Sport<span>HQ</span></h1>
-        <p>Min löpning, hämtad från Strava · <a href="https://duomilia.se">duomilia.se</a></p>
-      </header>
-
-      <section>
-        <h2>Distans per vecka</h2>
-        <p class="sub">
-          Senaste 12 veckorna · totalt <span class="num">{formatKm(totalMeters12, 0)} km</span>
-        </p>
-        <div class="chart">
-          {weeks.map((w) => (
-            <div class="col" title={`Vecka ${w.week}: ${formatKm(w.meters)} km, ${w.runs} pass`}>
-              <span class="value num">{w.meters > 0 ? formatKm(w.meters, 0) : ""}</span>
-              <div
-                class:list={["bar", { empty: w.meters === 0 }]}
-                style={`height: ${(w.meters / maxWeekMeters) * 100}%`}
-              ></div>
-            </div>
+  <section class="card">
+    <h2>Senaste löppassen</h2>
+    <p class="sub">De 10 senaste</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Datum</th>
+            <th>km</th>
+            <th>Tid</th>
+            <th>min/km</th>
+          </tr>
+        </thead>
+        <tbody>
+          {latestRuns.map((run) => (
+            <tr>
+              <td>
+                {formatDate(localDate(run))}
+                <span class="name">{run.name}</span>
+              </td>
+              <td class="num">{formatKm(run.distance)}</td>
+              <td class="num">{formatDuration(run.moving_time)}</td>
+              <td class="num">{formatPace(run.distance, run.moving_time)}</td>
+            </tr>
           ))}
-        </div>
-        <div class="labels">
-          {weeks.map((w) => <span>v.{w.week}</span>)}
-        </div>
-      </section>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-      <section>
-        <h2>Senaste löppassen</h2>
-        <p class="sub">De 10 senaste</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Datum</th>
-                <th>km</th>
-                <th>Tid</th>
-                <th>min/km</th>
-              </tr>
-            </thead>
-            <tbody>
-              {latestRuns.map((run) => (
-                <tr>
-                  <td>
-                    {formatDate(localDate(run))}
-                    <span class="name">{run.name}</span>
-                  </td>
-                  <td class="num">{formatKm(run.distance)}</td>
-                  <td class="num">{formatDuration(run.moving_time)}</td>
-                  <td class="num">{formatPace(run.distance, run.moving_time)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+  <footer>Senast uppdaterad med pass från {updated}</footer>
+</Layout>
 
-      <footer>Senast uppdaterad med pass från {updated}</footer>
-    </main>
-  </body>
-</html>
+<style>
+  /* Veckodiagram */
+  .chart {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 6px;
+    align-items: end;
+    height: 180px;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .value { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+  .bar { width: 100%; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .bar.empty { background: var(--bar-empty); }
+  .labels { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin-top: 6px; }
+  .labels span { text-align: center; font-size: 0.72rem; color: var(--muted); }
+
+  /* Tabell */
+  .table-wrap { overflow-x: auto; margin: 0 -4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { padding: 10px 4px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; width: 100%; }
+  th:not(:first-child), td:not(:first-child) { padding-left: 14px; }
+  th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  tbody tr + tr td { border-top: 1px solid var(--border); }
+  .name { display: block; font-size: 0.8rem; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+  footer { color: var(--muted); font-size: 0.85rem; text-align: center; }
+
+  @media (max-width: 520px) {
+    .value, .labels span { font-size: 0.6rem; }
+    .name { max-width: 130px; }
+    .card { padding: 20px 14px; }
+    table { font-size: 0.88rem; }
+    th:not(:first-child), td:not(:first-child) { padding-left: 10px; }
+  }
+</style>
