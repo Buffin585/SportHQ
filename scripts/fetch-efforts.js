@@ -32,6 +32,8 @@ if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_REFRESH_TOKEN) {
   process.exit(1);
 }
 
+let refreshToken = STRAVA_REFRESH_TOKEN; // kan bytas av Strava
+
 async function getAccessToken() {
   const response = await fetch("https://www.strava.com/oauth/token", {
     method: "POST",
@@ -39,13 +41,15 @@ async function getAccessToken() {
     body: JSON.stringify({
       client_id: STRAVA_CLIENT_ID,
       client_secret: STRAVA_CLIENT_SECRET,
-      refresh_token: STRAVA_REFRESH_TOKEN,
+      refresh_token: refreshToken,
       grant_type: "refresh_token",
     }),
   });
   const data = await response.json();
   if (!response.ok) throw new Error("Kunde inte förnya token: " + JSON.stringify(data));
-  if (data.refresh_token !== STRAVA_REFRESH_TOKEN && fs.existsSync(ENV_FILE)) {
+  const rotated = data.refresh_token !== refreshToken;
+  refreshToken = data.refresh_token;
+  if (rotated && fs.existsSync(ENV_FILE)) {
     const env = fs.readFileSync(ENV_FILE, "utf8")
       .replace(/^STRAVA_REFRESH_TOKEN=.*$/m, `STRAVA_REFRESH_TOKEN=${data.refresh_token}`);
     fs.writeFileSync(ENV_FILE, env);
@@ -102,8 +106,9 @@ const toFetch = todo.filter((a) => !a.manual);
 
 console.log(`${runs.length} löppass, ${toFetch.length} kvar att hämta`);
 
-const accessToken = await getAccessToken();
+let accessToken = await getAccessToken();
 let calls = 0;
+let renewals = 0;
 let stopReason = "alla klara";
 
 for (const activity of toFetch) {
@@ -116,6 +121,18 @@ for (const activity of toFetch) {
   });
   calls++;
   const usage = readUsage(response);
+
+  // Nyckeln gäller ca 6 timmar – efter långa väntetider hämtar vi en ny och försöker igen
+  if (response.status === 401) {
+    if (++renewals > 3) {
+      stopReason = "Strava godkänner inte nyckeln (401)";
+      break;
+    }
+    console.log("Åtkomstnyckeln har gått ut – hämtar en ny");
+    accessToken = await getAccessToken();
+    toFetch.push(activity);
+    continue;
+  }
 
   if (response.status === 429) {
     // Dygnsgräns eller kvartsgräns?

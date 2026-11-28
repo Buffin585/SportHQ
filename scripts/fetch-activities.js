@@ -25,6 +25,9 @@ if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_REFRESH_TOKEN) {
   process.exit(1);
 }
 
+// Strava kan byta refresh token när vi förnyar, så vi håller den aktuella här
+let refreshToken = STRAVA_REFRESH_TOKEN;
+
 // 1. Hämta en färsk åtkomstnyckel
 async function getAccessToken() {
   const response = await fetch("https://www.strava.com/oauth/token", {
@@ -33,7 +36,7 @@ async function getAccessToken() {
     body: JSON.stringify({
       client_id: STRAVA_CLIENT_ID,
       client_secret: STRAVA_CLIENT_SECRET,
-      refresh_token: STRAVA_REFRESH_TOKEN,
+      refresh_token: refreshToken,
       grant_type: "refresh_token",
     }),
   });
@@ -41,7 +44,8 @@ async function getAccessToken() {
   if (!response.ok) throw new Error("Kunde inte förnya token: " + JSON.stringify(data));
 
   // Strava kan ibland ge en ny refresh token. Spara den i så fall lokalt.
-  if (data.refresh_token !== STRAVA_REFRESH_TOKEN) {
+  if (data.refresh_token !== refreshToken) {
+    refreshToken = data.refresh_token;
     if (fs.existsSync(ENV_FILE)) {
       const env = fs.readFileSync(ENV_FILE, "utf8")
         .replace(/^STRAVA_REFRESH_TOKEN=.*$/m, `STRAVA_REFRESH_TOKEN=${data.refresh_token}`);
@@ -65,12 +69,24 @@ function waitForNextQuarter() {
 
 // Ett anrop till Strava. Väntar automatiskt om vi har nått gränsen.
 // Svarar med { ok, status, data }.
+// Åtkomstnyckeln gäller bara ca 6 timmar. Efter långa väntetider kan den ha
+// gått ut – då hämtar vi en ny och sparar den här.
+let renewedToken = null;
+
 async function getActivities(accessToken, params) {
   const url = "https://www.strava.com/api/v3/athlete/activities?" + new URLSearchParams(params);
+  let renewed = false;
   while (true) {
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const token = renewedToken ?? accessToken;
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 429) {
       await waitForNextQuarter();
+      continue;
+    }
+    if (response.status === 401 && !renewed) {
+      console.log("Åtkomstnyckeln har gått ut – hämtar en ny");
+      renewedToken = await getAccessToken();
+      renewed = true;
       continue;
     }
     const data = response.ok ? await response.json() : await response.text();
