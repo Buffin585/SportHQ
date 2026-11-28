@@ -1,0 +1,188 @@
+---
+// Stor box överst på Dashboard: senaste passet, jämfört med snittet
+// för dina 10 föregående pass av samma sort. Med karta om rutten finns.
+import fs from "node:fs";
+import gear from "../../data/gear.json";
+import { formatDuration, formatPace } from "../lib/running.js";
+import { latestWithAverage, sportName, speedKind } from "../lib/latest.js";
+
+interface Props {
+  activities: any[];
+}
+const { activities } = Astro.props;
+const { latest: a, average: avg } = latestWithAverage(activities);
+
+// Rutten (finns när data/routes.json har hämtats)
+const ROUTES_FILE = "data/routes.json";
+const routes = fs.existsSync(ROUTES_FILE) ? JSON.parse(fs.readFileSync(ROUTES_FILE, "utf8")) : {};
+const polyline = routes[a.id] ?? null;
+
+// Sko eller cykel
+const g = a.gear_id ? gear.find((x) => x.id === a.gear_id) : null;
+const gearName = g ? [g.brand, g.model].filter(Boolean).join(" ") || g.name : null;
+const gearThumb = g && fs.existsSync(`public/gear/${g.id}.jpg`) ? `/gear/${g.id}.jpg` : null;
+
+// "lör 28 nov · 11:02" (start_date_local är lokal tid, läses som UTC)
+const start = new Date(a.start_date_local);
+const day = start.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const clock = start.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+
+const nf = (n: number, d = 0) => n.toLocaleString("sv-SE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const km = (m: number) => `${nf(m / 1000, m < 100000 ? 2 : 0)} km`;
+const kmh = (mps: number) => `${nf(mps * 3.6, 1)} km/h`;
+
+// Stora siffror. "better" säger åt vilket håll som är bättre (tempo: lägre).
+const kind = speedKind(a.sport_type);
+const metrics = [];
+if (a.distance > 0) metrics.push({ name: "Distans", now: a.distance, prev: avg?.distance, fmt: km, better: "up" });
+metrics.push({ name: "Tid", now: a.moving_time, prev: avg?.moving_time, fmt: formatDuration, better: "up" });
+if (a.distance > 0 && kind === "pace") {
+  // Tempo jämförs som fart (m/s) men visas som min/km
+  metrics.push({ name: "Tempo", now: a.average_speed, prev: avg?.speed, fmt: (s: number) => `${formatPace(1000, 1000 / s)} /km`, better: "up" });
+}
+if (a.distance > 0 && kind === "speed") {
+  metrics.push({ name: "Fart", now: a.average_speed, prev: avg?.speed, fmt: kmh, better: "up" });
+}
+if (a.distance > 0) metrics.push({ name: "Höjdmeter", now: a.total_elevation_gain, prev: avg?.total_elevation_gain, fmt: (n: number) => `${nf(n)} m`, better: "up" });
+
+function change(now: number, prev?: number) {
+  if (!prev) return null;
+  const pct = Math.round(((now - prev) / prev) * 100);
+  return pct === 0 ? null : { pct, dir: pct > 0 ? "up" : "down" };
+}
+
+// Mindre detaljer (visas bara om de finns)
+const isRun = ["Run", "TrailRun", "VirtualRun"].includes(a.sport_type);
+const details = [
+  a.has_heartrate && a.average_heartrate && { icon: "❤️", text: `Puls ${nf(a.average_heartrate)} snitt / ${nf(a.max_heartrate)} max` },
+  // Strava räknar kadens för ett ben vid löpning – dubbla för steg/min
+  a.average_cadence && { icon: "👣", text: isRun ? `Kadens ${nf(a.average_cadence * 2)} steg/min` : `Kadens ${nf(a.average_cadence)} rpm` },
+  a.suffer_score && { icon: "🔥", text: `Ansträngning ${nf(a.suffer_score)}` },
+].filter(Boolean);
+---
+
+<section class="latest card">
+  <header>
+    <div>
+      <p class="kicker">Senaste passet · {sportName(a.sport_type)}</p>
+      <h2>
+        <a href={`https://www.strava.com/activities/${a.id}`} target="_blank" rel="noopener">{a.name}</a>
+      </h2>
+      <p class="when">{day} · {clock}</p>
+    </div>
+    {a.pr_count > 0 && <span class="pr">🏆 {a.pr_count} PR</span>}
+  </header>
+
+  <div class:list={["body", { "has-map": polyline }]}>
+    <div>
+      <dl class="metrics">
+        {metrics.map((m) => {
+          const c = change(m.now, m.prev);
+          return (
+            <div>
+              <dt>{m.name}</dt>
+              <dd class="now num">{m.fmt(m.now)}</dd>
+              {m.prev ? (
+                <dd class="prev num">
+                  snitt {m.fmt(m.prev)}
+                  {c && (
+                    <span class:list={["delta", c.dir === m.better ? "good" : "meh"]}>
+                      {c.dir === "up" ? "↑" : "↓"} {Math.abs(c.pct)} %
+                    </span>
+                  )}
+                </dd>
+              ) : null}
+            </div>
+          );
+        })}
+      </dl>
+
+      {(details.length > 0 || g) && (
+        <ul class="details">
+          {details.map((d) => (
+            <li><span aria-hidden="true">{d.icon}</span> {d.text}</li>
+          ))}
+          {g && (
+            <li class="gear">
+              {gearThumb ? <img src={gearThumb} alt="" width="40" height="30" /> : <span aria-hidden="true">{g.type === "bike" ? "🚲" : "👟"}</span>}
+              <a href="/utrustning/">{gearName}</a>
+              <span class="muted num">· {nf(g.km)} km totalt</span>
+            </li>
+          )}
+        </ul>
+      )}
+
+      {avg && (
+        <p class="footnote">Snitt = dina {avg.count} föregående pass med {sportName(a.sport_type).toLowerCase()}</p>
+      )}
+    </div>
+
+    {polyline && <div class="map" id="latest-map" data-polyline={polyline} role="img" aria-label="Karta över passets rutt"></div>}
+  </div>
+</section>
+
+{polyline && (
+  <>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin="anonymous" />
+    <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
+    <script is:inline src="/polyline.js"></script>
+    <script is:inline>
+      (() => {
+        const el = document.getElementById("latest-map");
+        const points = window.decodePolyline(el.dataset.polyline);
+        const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+        const map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        }).addTo(map);
+        const line = L.polyline(points, { color: accent, weight: 4, opacity: 0.9 }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [16, 16] });
+      })();
+    </script>
+  </>
+)}
+
+<style>
+  .latest { padding: 20px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .kicker { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); font-weight: 700; }
+  h2 { margin: 2px 0 0; font-size: 1.45rem; }
+  h2 a { color: inherit; text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  .when { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .pr { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+
+  .body { display: grid; gap: 20px; }
+  .body.has-map { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .has-map .now { font-size: 1.6rem; }
+
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 16px; margin: 0; }
+  dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  dd { margin: 0; }
+  .now { font-size: 1.9rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
+  .prev { font-size: 0.8rem; color: var(--muted); }
+  .delta { margin-left: 6px; font-weight: 600; white-space: nowrap; }
+  .delta.good { color: #3fa34d; }
+  .delta.meh { color: var(--muted); }
+
+  .details { list-style: none; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.9rem; }
+  .details li { display: flex; align-items: center; gap: 6px; }
+  .details .gear { flex-basis: 100%; }
+  .gear img { border-radius: 4px; object-fit: cover; }
+  .gear a { color: inherit; font-weight: 600; text-decoration: none; }
+  .gear a:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  .footnote { margin: 14px 0 0; font-size: 0.75rem; color: var(--muted); }
+
+  .map { min-height: 260px; border-radius: 10px; background: var(--bar-empty); }
+
+  @media (max-width: 760px) {
+    .body.has-map { grid-template-columns: 1fr; }
+    .map { min-height: 220px; }
+  }
+  @media (max-width: 520px) {
+    .now, .has-map .now { font-size: 1.5rem; }
+    h2 { font-size: 1.2rem; }
+  }
+</style>

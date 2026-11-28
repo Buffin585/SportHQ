@@ -4,6 +4,7 @@
 // Vi läser in aktiviteterna från JSON-filen och räknar fram det vi vill visa.
 import Layout from "../layouts/Layout.astro";
 import PeriodCard from "../components/PeriodCard.astro";
+import LatestActivity from "../components/LatestActivity.astro";
 import activities from "../../data/activities.json";
 import { periodStats } from "../lib/periods.js";
 import {
@@ -30,6 +31,8 @@ const periods = periodStats(activities);
 ---
 
 <Layout title="Dashboard">
+  <LatestActivity activities={activities} />
+
   <div class="periods">
     {periods.map((p) => <PeriodCard {...p} />)}
   </div>
