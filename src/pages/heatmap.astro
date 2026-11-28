@@ -1,0 +1,143 @@
+---
+// Heatmap – alla löprutter ritade ovanpå varandra på en karta.
+// Ju fler gånger du sprungit en väg, desto starkare lyser den.
+//
+// Kartan (Leaflet) körs i besökarens webbläsare. Rutterna hämtas från
+// /heatmap-routes.json, som skapas när sajten byggs.
+import fs from "node:fs";
+import Layout from "../layouts/Layout.astro";
+import activities from "../../data/activities.json";
+
+// Vilka år finns det rutter för? (till väljaren ovanför kartan)
+const ROUTES_FILE = "data/routes.json";
+const routes = fs.existsSync(ROUTES_FILE) ? JSON.parse(fs.readFileSync(ROUTES_FILE, "utf8")) : {};
+const years = [
+  ...new Set(activities.filter((a) => String(a.id) in routes).map((a) => Number(a.start_date_local.slice(0, 4)))),
+].sort((a, b) => b - a);
+---
+
+<Layout title="Heatmap">
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    crossorigin="anonymous"
+  />
+
+  <section class="card map-card">
+    <div class="toolbar">
+      <label>
+        <span class="sub-label">Visa</span>
+        <select id="year">
+          <option value="all">Alla år</option>
+          {years.map((y) => <option value={y}>{y}</option>)}
+        </select>
+      </label>
+      <span id="count" class="sub-label num"></span>
+    </div>
+    <div id="map" role="img" aria-label="Karta med alla löprutter"></div>
+  </section>
+
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin="anonymous"></script>
+  <script is:inline>
+    // Packar upp Stravas rutt-text till en lista med [lat, lng]
+    // (Googles "encoded polyline"-format)
+    function decode(str) {
+      const points = [];
+      let i = 0, lat = 0, lng = 0;
+      while (i < str.length) {
+        for (const which of [0, 1]) {
+          let shift = 0, result = 0, b;
+          do {
+            b = str.charCodeAt(i++) - 63;
+            result |= (b & 0x1f) << shift;
+            shift += 5;
+          } while (b >= 0x20);
+          const delta = result & 1 ? ~(result >> 1) : result >> 1;
+          if (which === 0) lat += delta; else lng += delta;
+        }
+        points.push([lat / 1e5, lng / 1e5]);
+      }
+      return points;
+    }
+
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+
+    // Canvas ritar tusentals linjer mycket snabbare än vanliga SVG-linjer
+    const map = L.map("map", { preferCanvas: true, zoomControl: true });
+    // OpenStreetMap (gratis, ingen nyckel). Färgerna tonas ner med CSS nedan.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    map.setView([62, 15], 5); // Sverige, tills rutterna har laddats
+
+    const layer = L.layerGroup().addTo(map);
+    const yearSelect = document.getElementById("year");
+    const count = document.getElementById("count");
+    let routes = [];
+
+    function draw(fit) {
+      layer.clearLayers();
+      const year = yearSelect.value;
+      const shown = routes.filter((r) => year === "all" || r.year === Number(year));
+      for (const r of shown) {
+        L.polyline(r.points, { color: accent, weight: 2, opacity: 0.35, interactive: false }).addTo(layer);
+      }
+      count.textContent = `${shown.length.toLocaleString("sv-SE")} pass`;
+      if (fit && shown.length) map.setView(busiestSpot(shown), 12);
+    }
+
+    // Centrera kartan där flest pass startar (annars zoomar resor utomlands ut allt)
+    function busiestSpot(list) {
+      const cells = new Map();
+      for (const r of list) {
+        const [lat, lng] = r.points[0];
+        const key = `${Math.round(lat * 20) / 20},${Math.round(lng * 20) / 20}`;
+        cells.set(key, (cells.get(key) || 0) + 1);
+      }
+      const [best] = [...cells.entries()].sort((a, b) => b[1] - a[1])[0];
+      return best.split(",").map(Number);
+    }
+
+    fetch("/heatmap-routes.json")
+      .then((res) => res.json())
+      .then((list) => {
+        routes = list.map(([year, p]) => ({ year, points: decode(p) })).filter((r) => r.points.length > 1);
+        if (!routes.length) count.textContent = "Inga rutter hämtade än";
+        else draw(true);
+      });
+
+    yearSelect.addEventListener("change", () => draw(true));
+  </script>
+</Layout>
+
+<style>
+  .map-card { padding: 16px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  label { display: flex; align-items: center; gap: 8px; }
+  .sub-label { font-size: 0.85rem; color: var(--muted); }
+  select {
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  #map {
+    height: 70vh;
+    min-height: 360px;
+    border-radius: 10px;
+    background: var(--bar-empty);
+  }
+  /* Grå karta så att de orange rutterna syns. I mörkt läge inverteras den. */
+  #map :global(.leaflet-tile-pane) { filter: grayscale(1) contrast(0.9) brightness(1.05); }
+  @media (prefers-color-scheme: dark) {
+    #map :global(.leaflet-tile-pane) { filter: grayscale(1) invert(1) brightness(0.8) contrast(1.1); }
+  }
+  @media (max-width: 760px) {
+    .map-card { padding: 10px; }
+    #map { height: 65vh; }
+  }
+</style>

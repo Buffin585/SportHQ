@@ -5,7 +5,7 @@
 // 2. Hämta aktiviteter:
 //    - Vanligt läge: bara den senaste veckan, som slås ihop med det vi redan har.
 //    - Fullt läge (--full): allt från början.
-// 3. Ta bort platsdata (karta, start-/målkoordinater) eftersom repot är publikt.
+// 3. Ta bort platsdata ur aktivitetslistan. Löprutterna sparas för sig i data/routes.json.
 // 4. Spara som JSON, nyaste först.
 //
 // Kör med:  npm run fetch            (senaste veckan)
@@ -162,7 +162,7 @@ async function fetchAllActivities(accessToken) {
   return { activities: [...byId.values()], skippedGaps };
 }
 
-// 3. Ta bort platsdata som kan avslöja var du bor
+// 3. Ta bort platsdata ur aktivitetslistan (rutterna sparas separat, se steg 5)
 function removeLocation(activity) {
   const { map, start_latlng, end_latlng, ...rest } = activity;
   return rest;
@@ -210,6 +210,25 @@ const activities = raw
 fs.mkdirSync("data", { recursive: true });
 fs.writeFileSync(OUT_FILE, JSON.stringify(activities, null, 2) + "\n");
 console.log(`\n✅ Sparade ${activities.length} aktiviteter i ${OUT_FILE}`);
+
+// 5. Löprutter till heatmapen, sparade för sig i data/routes.json.
+// Stravas "summary_polyline" är en förenklad rutt, packad som en kort textsträng.
+// Pass vi inte har rutt för den här gången (äldre pass i vanligt läge) behåller
+// sin gamla rutt, och pass som inte finns längre tas bort.
+const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
+const ROUTES_FILE = "data/routes.json";
+const routes = fs.existsSync(ROUTES_FILE) ? JSON.parse(fs.readFileSync(ROUTES_FILE, "utf8")) : {};
+for (const a of raw) {
+  const polyline = a.map?.summary_polyline;
+  if (RUN_TYPES.includes(a.sport_type) && polyline) routes[a.id] = polyline;
+}
+const runIds = new Set(activities.filter((a) => RUN_TYPES.includes(a.sport_type)).map((a) => String(a.id)));
+const routeLines = Object.entries(routes)
+  .filter(([id]) => runIds.has(id))
+  .sort(([a], [b]) => Number(b) - Number(a))
+  .map(([id, p]) => `  ${JSON.stringify(id)}: ${JSON.stringify(p)}`);
+fs.writeFileSync(ROUTES_FILE, `{\n${routeLines.join(",\n")}\n}\n`);
+console.log(`✅ Sparade ${routeLines.length} löprutter i ${ROUTES_FILE}`);
 if (skippedGaps.length > 0) {
   console.log(`⚠️  ${skippedGaps.length} trasiga ställen hos Strava hoppades över (se ovan).`);
 }
