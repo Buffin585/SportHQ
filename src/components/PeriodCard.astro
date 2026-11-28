@@ -1,0 +1,96 @@
+---
+// En box på dashboarden för en period (t.ex. "Denna vecka").
+// Visar antal pass, distans, tid och höjdmeter, med föregående period under.
+
+interface Totals {
+  count: number;
+  meters: number;
+  seconds: number;
+  elevation: number;
+}
+interface Props {
+  label: string; // "Denna vecka"
+  prevLabel: string; // "Förra veckan"
+  current: { start: string; end: string };
+  currentTotals: Totals;
+  previousTotals: Totals;
+}
+const { label, prevLabel, current, currentTotals, previousTotals } = Astro.props;
+
+const nf = (n: number, decimals = 0) =>
+  n.toLocaleString("sv-SE", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+// Distans: en decimal under 100 km, annars heltal
+const km = (m: number) => {
+  const v = m / 1000;
+  return `${nf(v, v < 100 ? 1 : 0)} km`;
+};
+// Tid: "5:42 h" under 100 timmar, annars "145 h"
+const time = (s: number) => {
+  const h = Math.floor(s / 3600);
+  const min = Math.round((s % 3600) / 60);
+  return h >= 100 ? `${nf(h)} h` : `${h}:${String(min).padStart(2, "0")} h`;
+};
+
+const metrics = [
+  { name: "Pass", now: currentTotals.count, prev: previousTotals.count, fmt: (n: number) => nf(n) },
+  { name: "Distans", now: currentTotals.meters, prev: previousTotals.meters, fmt: km },
+  { name: "Tid", now: currentTotals.seconds, prev: previousTotals.seconds, fmt: time },
+  { name: "Höjdmeter", now: currentTotals.elevation, prev: previousTotals.elevation, fmt: (n: number) => `${nf(n)} m` },
+];
+
+// Förändring i procent jämfört med föregående period
+function change(now: number, prev: number) {
+  if (prev === 0) return null;
+  const pct = Math.round(((now - prev) / prev) * 100);
+  return { pct, dir: pct > 0 ? "up" : pct < 0 ? "down" : "same" };
+}
+
+// "23 nov – 28 nov"
+const short = (s: string) =>
+  new Date(`${s}T00:00:00Z`).toLocaleDateString("sv-SE", { day: "numeric", month: "short", timeZone: "UTC" });
+const range = current.start === current.end ? short(current.start) : `${short(current.start)} – ${short(current.end)}`;
+---
+
+<section class="period card">
+  <header>
+    <h2>{label}</h2>
+    <span class="range">{range}</span>
+  </header>
+  <dl>
+    {metrics.map((m) => {
+      const c = change(m.now, m.prev);
+      return (
+        <div class="metric">
+          <dt>{m.name}</dt>
+          <dd class="now num">{m.fmt(m.now)}</dd>
+          <dd class="prev num">
+            {m.fmt(m.prev)}
+            {c && c.dir !== "same" && (
+              <span class:list={["delta", c.dir]} title={`${c.pct > 0 ? "+" : ""}${c.pct} % mot ${prevLabel.toLowerCase()}`}>
+                {c.dir === "up" ? "↑" : "↓"} {Math.abs(c.pct)} %
+              </span>
+            )}
+          </dd>
+        </div>
+      );
+    })}
+  </dl>
+  <p class="footnote">Jämfört med {prevLabel.toLowerCase()} vid samma tidpunkt</p>
+</section>
+
+<style>
+  .period { margin-bottom: 0; padding: 20px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px; }
+  h2 { margin: 0; }
+  .range { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+  dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 16px; margin: 0; }
+  dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  dd { margin: 0; }
+  .now { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+  .prev { font-size: 0.8rem; color: var(--muted); }
+  .delta { margin-left: 6px; font-weight: 600; white-space: nowrap; }
+  .delta.up { color: #3fa34d; }
+  .delta.down { color: var(--muted); }
+  .footnote { margin: 16px 0 0; font-size: 0.75rem; color: var(--muted); }
+</style>

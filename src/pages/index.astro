@@ -3,7 +3,9 @@
 // Allt här uppe körs när sajten BYGGS, inte när någon besöker den.
 // Vi läser in aktiviteterna från JSON-filen och räknar fram det vi vill visa.
 import Layout from "../layouts/Layout.astro";
+import PeriodCard from "../components/PeriodCard.astro";
 import activities from "../../data/activities.json";
+import { periodStats } from "../lib/periods.js";
 import {
   onlyRuns,
   localDate,
@@ -22,9 +24,16 @@ const maxWeekMeters = Math.max(...weeks.map((w) => w.meters), 1);
 const totalMeters12 = weeks.reduce((sum, w) => sum + w.meters, 0);
 
 const updated = formatDate(localDate(activities[0]));
+
+// Fyra periodboxar med all sport (räknas fram när sajten byggs)
+const periods = periodStats(activities);
 ---
 
 <Layout title="Dashboard">
+  <div class="periods">
+    {periods.map((p) => <PeriodCard {...p} />)}
+  </div>
+
   <section class="card">
     <h2>Löpdistans per vecka</h2>
     <p class="sub">
@@ -80,6 +89,14 @@ const updated = formatDate(localDate(activities[0]));
 </Layout>
 
 <style>
+  /* Periodboxar: två och två på dator, en i taget på mobil */
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
   /* Veckodiagram */
   .chart {
     display: grid;
