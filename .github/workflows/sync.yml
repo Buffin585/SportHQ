@@ -34,6 +34,17 @@ jobs:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
 
+      # Bästa tider (High score). Högst 300 anrop per dag tills alla gamla pass
+      # är hämtade – sedan bara de nya. Om det strular sparas resten ändå.
+      - name: Hämta bästa tider från Strava
+        continue-on-error: true
+        timeout-minutes: 60
+        run: npm run fetch-efforts -- --max 300
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+
       - name: Committa om något har ändrats
         run: |
           if git diff --quiet data/; then

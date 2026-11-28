@@ -1,8 +1,146 @@
 ---
+// High score – personbästa på klassiska distanser, totalt och per år.
+// Tiderna kommer från data/best-efforts.json (npm run fetch-efforts).
+import fs from "node:fs";
 import Layout from "../layouts/Layout.astro";
-import ComingSoon from "../components/ComingSoon.astro";
+import activities from "../../data/activities.json";
+import { onlyRuns, localDate, formatDate, formatDuration, formatPace } from "../lib/running.js";
+import { personalRecords, stravaUrl } from "../lib/records.js";
+import { todayInSweden } from "../lib/periods.js";
+
+// Filen kanske inte finns än (innan första hämtningen)
+const EFFORTS_FILE = "data/best-efforts.json";
+const efforts = fs.existsSync(EFFORTS_FILE) ? JSON.parse(fs.readFileSync(EFFORTS_FILE, "utf8")) : {};
+
+// Innevarande år och tre år bakåt, nyast först
+const thisYear = Number(todayInSweden().slice(0, 4));
+const years = [0, 1, 2, 3].map((i) => thisYear - i);
+
+const records = personalRecords(activities, efforts, years);
+
+// Hur stor del av löppassen har vi hunnit hämta bästa tider för?
+const runs = onlyRuns(activities);
+const checked = runs.filter((r) => String(r.id) in efforts).length;
+const complete = checked >= runs.length;
+// Hämtningen går från nyaste passet bakåt: hur långt bak har den kommit?
+const firstMissing = runs.findIndex((r) => !(String(r.id) in efforts));
+const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
 ---
 
 <Layout title="High score">
-  <ComingSoon text="Personbästan, längsta pass och andra rekord." />
+  {!complete && (
+    <p class="notice">
+      Hämtar fortfarande bästa tider från Strava: {checked} av {runs.length} löppass klara
+      {oldestChecked && <> (tillbaka till {formatDate(localDate(oldestChecked))})</>}.
+      Äldre rekord kan saknas en tid till.
+    </p>
+  )}
+
+  <section class="card">
+    <h2>Personbästa</h2>
+    <p class="sub">Snabbaste tid genom alla år · total tid inkl. pauser, som Stravas PR</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Distans</th>
+            <th>Tid</th>
+            <th>min/km</th>
+            <th>Datum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {records.map((r) => (
+            <tr>
+              <td class="dist">{r.label}</td>
+              {r.allTime ? (
+                <>
+                  <td class="num time">
+                    <a href={stravaUrl(r.allTime.activity)} target="_blank" rel="noopener" title={r.allTime.activity.name}>
+                      {formatDuration(r.allTime.seconds)}
+                    </a>
+                  </td>
+                  <td class="num">{formatPace(r.meters, r.allTime.seconds)}</td>
+                  <td class="num date">{formatDate(localDate(r.allTime.activity))}</td>
+                </>
+              ) : (
+                <td class="empty" colspan="3">–</td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Bästa per år</h2>
+    <p class="sub">Tid och min/km · <span class="pb-key">orange</span> = personbästa</p>
+    <div class="table-wrap">
+      <table class="years">
+        <thead>
+          <tr>
+            <th>Distans</th>
+            {years.map((y) => <th>{y}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {records.map((r) => (
+            <tr>
+              <td class="dist">{r.label}</td>
+              {years.map((y) => {
+                const best = r.byYear[y];
+                if (!best) return <td class="empty">–</td>;
+                const isPb = r.allTime && best.activity.id === r.allTime.activity.id;
+                return (
+                  <td class="num">
+                    <a
+                      href={stravaUrl(best.activity)}
+                      target="_blank"
+                      rel="noopener"
+                      class:list={["time", { pb: isPb }]}
+                      title={`${formatDate(localDate(best.activity))} · ${best.activity.name}`}
+                    >
+                      {formatDuration(best.seconds)}
+                    </a>
+                    <span class="pace">{formatPace(r.meters, best.seconds)}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  .notice {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    font-size: 0.9rem;
+  }
+  .table-wrap { overflow-x: auto; margin: 0 -4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { padding: 10px 4px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th:not(:first-child), td:not(:first-child) { padding-left: 14px; }
+  th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  tbody tr + tr td { border-top: 1px solid var(--border); }
+  .dist { font-weight: 600; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .time a, a.time { font-weight: 600; }
+  .date { color: var(--muted); }
+  .empty { color: var(--muted); }
+  .pace { display: block; font-size: 0.78rem; color: var(--muted); }
+  a.pb, .pb-key { color: var(--accent); font-weight: 700; }
+
+  @media (max-width: 520px) {
+    table { font-size: 0.88rem; }
+    th:not(:first-child), td:not(:first-child) { padding-left: 10px; }
+  }
+</style>
