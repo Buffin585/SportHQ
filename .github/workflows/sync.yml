@@ -45,9 +45,20 @@ jobs:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
 
+      # Bilder till Galleri – bara ett par anrop per dag (nya pass med foton)
+      - name: Hämta bilder från Strava
+        continue-on-error: true
+        timeout-minutes: 10
+        run: npm run fetch-photos
+        env:
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+
       - name: Committa om något har ändrats
         run: |
-          if git diff --quiet data/; then
+          # status ser även helt nya filer (det gör inte git diff)
+          if [ -z "$(git status --porcelain data/)" ]; then
             echo "Inga nya pass."
           else
             git config user.name "github-actions[bot]"

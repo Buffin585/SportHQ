@@ -28,9 +28,24 @@ if (!STRAVA_CLIENT_ID || !STRAVA_CLIENT_SECRET || !STRAVA_REFRESH_TOKEN) {
 // Strava kan byta refresh token när vi förnyar, så vi håller den aktuella här
 let refreshToken = STRAVA_REFRESH_TOKEN;
 
+// Ibland hänger ett enskilt anrop till Strava utan att svara. Därför får varje
+// anrop högst 60 sekunder, och vid nätfel försöker vi igen (max 3 gånger till).
+async function stravaFetch(url, options = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, { ...options, signal: AbortSignal.timeout(60_000) });
+    } catch (err) {
+      if (attempt > 3) throw err;
+      const why = err.name === "TimeoutError" ? "svarade inte på 60 s" : err.message;
+      console.log(`Strava ${why} – försöker igen (${attempt}/3) om ${attempt * 10} s`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 10_000));
+    }
+  }
+}
+
 // 1. Hämta en färsk åtkomstnyckel
 async function getAccessToken() {
-  const response = await fetch("https://www.strava.com/oauth/token", {
+  const response = await stravaFetch("https://www.strava.com/oauth/token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -78,7 +93,7 @@ async function getActivities(accessToken, params) {
   let renewed = false;
   while (true) {
     const token = renewedToken ?? accessToken;
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await stravaFetch(url, { headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 429) {
       await waitForNextQuarter();
       continue;
