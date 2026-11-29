@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import Layout from "../layouts/Layout.astro";
 import activities from "../../data/activities.json";
-import { onlyRuns, localDate, formatDate, formatDuration, formatPace } from "../lib/running.js";
+import { onlyRuns, localDate, formatDate, formatDuration, formatPace, formatKm } from "../lib/running.js";
 import { personalRecords, stravaUrl } from "../lib/records.js";
 import { todayInSweden } from "../lib/periods.js";
 
@@ -25,6 +25,16 @@ const complete = checked >= runs.length;
 // Hämtningen går från nyaste passet bakåt: hur långt bak har den kommit?
 const firstMissing = runs.findIndex((r) => !(String(r.id) in efforts));
 const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
+
+// Längsta passen: årets 10 och de 10 längsta genom alla år
+const byDistance = [...runs].sort((a, b) => b.distance - a.distance);
+const longestAllTime = byDistance.slice(0, 10);
+const longestThisYear = byDistance.filter((r) => r.start_date_local.startsWith(String(thisYear))).slice(0, 10);
+const allTimeIds = new Set(longestAllTime.map((r) => r.id));
+const longestLists = [
+  { id: "year", label: String(thisYear), runs: longestThisYear },
+  { id: "all", label: "Genom alla år", runs: longestAllTime },
+];
 ---
 
 <Layout title="High score">
@@ -113,6 +123,56 @@ const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
       </table>
     </div>
   </section>
+
+  <section class="card longest">
+    <h2>Längsta passen</h2>
+    <p class="sub">Topp 10 löppass efter distans · <span class="pb-key">orange</span> = även bland de längsta genom alla år</p>
+
+    <!-- Flikar utan JavaScript: radioknapparna styr vilken lista som syns -->
+    <input type="radio" name="longest" id="tab-year" checked />
+    <input type="radio" name="longest" id="tab-all" />
+    <div class="tabs" role="tablist">
+      {longestLists.map((l) => <label for={`tab-${l.id}`}>{l.label}</label>)}
+    </div>
+
+    {longestLists.map((l) => (
+      <div class:list={["table-wrap", "panel", `panel-${l.id}`]}>
+        {l.runs.length === 0 ? (
+          <p class="empty">Inga löppass än i år.</p>
+        ) : (
+          <table class="long-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Datum</th>
+                <th>km</th>
+                <th>Tid</th>
+                <th>min/km</th>
+                <th>Höjdm</th>
+              </tr>
+            </thead>
+            <tbody>
+              {l.runs.map((r, i) => (
+                <tr>
+                  <td class="rank num">{i + 1}</td>
+                  <td class="what">
+                    <a href={stravaUrl(r)} target="_blank" rel="noopener">
+                      {formatDate(localDate(r))}
+                      <span class="name">{r.name}</span>
+                    </a>
+                  </td>
+                  <td class:list={["num km", { pb: l.id === "year" && allTimeIds.has(r.id) }]}>{formatKm(r.distance)}</td>
+                  <td class="num">{formatDuration(r.moving_time)}</td>
+                  <td class="num">{formatPace(r.distance, r.moving_time)}</td>
+                  <td class="num">{Math.round(r.total_elevation_gain ?? 0)} m</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    ))}
+  </section>
 </Layout>
 
 <style>
@@ -139,8 +199,38 @@ const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
   .pace { display: block; font-size: 0.78rem; color: var(--muted); }
   a.pb, .pb-key { color: var(--accent); font-weight: 700; }
 
+  /* Längsta passen */
+  .longest input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tabs label {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tabs label:hover { color: var(--text); }
+  #tab-year:checked ~ .tabs label[for="tab-year"],
+  #tab-all:checked ~ .tabs label[for="tab-all"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #tab-year:focus-visible ~ .tabs label[for="tab-year"],
+  #tab-all:focus-visible ~ .tabs label[for="tab-all"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .panel { display: none; }
+  #tab-year:checked ~ .panel-year, #tab-all:checked ~ .panel-all { display: block; }
+  .long-table td:nth-child(2), .long-table th:nth-child(2) { text-align: left; width: 100%; }
+  .rank { color: var(--muted); width: 1.5em; }
+  .km { font-weight: 600; }
+  .km.pb { color: var(--accent); font-weight: 700; }
+  .name { display: block; font-size: 0.8rem; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+
   @media (max-width: 520px) {
     table { font-size: 0.88rem; }
     th:not(:first-child), td:not(:first-child) { padding-left: 10px; }
+    .name { max-width: 110px; }
   }
 </style>
