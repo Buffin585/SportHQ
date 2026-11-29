@@ -1,0 +1,410 @@
+{
+  "title": "Camino del Norte",
+  "goal": "Camino del Norte Irun–Gernika 24–27 april 2027 · ca 30 km per dag · 60 % löpning / 40 % gång",
+  "goalDate": "2027-04-24",
+  "intro": "25 veckor mot fyra dagar på Camino del Norte, ca 120 km med 60 % löpning och 40 % gång. Från mars tränas helgerna som dagar i rad.",
+  "phases": [
+    { "name": "Bas", "weeks": "V.45–52", "headline": "Långpass 17 → 20 km", "text": "Lugn volym bygger motor, senor och vana. Fartlek på torsdagar." },
+    { "name": "Backe & styrka", "weeks": "V.53–9", "headline": "Långpass 18 → 26 km", "text": "Backintervaller. Gå branta backar från januari, ryggsäck och 60/40 från februari." },
+    { "name": "Camino-specifik", "weeks": "V.10–14", "headline": "Helger 25+15 → 28+20 km", "text": "60/40 med packning, delvis asfalt. Mini-Camino 26–28 mars." },
+    { "name": "Nedtrappning", "weeks": "V.15–16", "headline": "53 km → avresa 23 april", "text": "Pigga ben till dag 1 i Irun lördag 24 april." }
+  ],
+  "principles": [
+    { "title": "Var fjärde vecka lätt", "text": "Ca 25 % mindre volym: v.46, 50, 52, 3, 6, 9, 13, 15." },
+    { "title": "Tid före fart", "text": "Minst 80 % lugnt. Torsdag är veckans enda kvalitetspass." },
+    { "title": "Styrka måndag + torsdag", "text": "Starka lår behövs nedför, dag efter dag på baskiska kusten." }
+  ],
+  "energy": {
+    "intro": "SiS-drycken är basen på varje långpass. Snickers lägger du till när passet blir längre än 90 minuter.",
+    "items": [
+      { "title": "SiS GO Electrolyte", "headline": "36 g kolhydrater per 500 ml", "text": "40 g pulver (2 skopor) i 500 ml vatten. En flaska per timme – smutta jämnt från start." },
+      { "title": "Snickers 50 g", "headline": "30 g kolhydrater per bar", "text": "Dela i halvor (25 g) hemma. En halva per timme från 60 min, med några klunkar dryck." },
+      { "title": "Efter: SiS REGO", "headline": "20 g protein + 23 g kolhydrater", "text": "REGO Rapid Recovery: 50 g i 500 ml vatten inom 30 min. Alternativ: 500 ml chokladmjölk." }
+    ],
+    "table": [
+      { "run": "≤ 15 km", "time": "< 1:30", "drink": "500 ml", "snickers": "Behövs inte" },
+      { "run": "16–20 km", "time": "1:30–2:10", "drink": "500–750 ml", "snickers": "½ bar (25 g) vid 60 min" },
+      { "run": "21–26 km", "time": "2:10–2:50", "drink": "1 l", "snickers": "1 bar (50 g): ½ vid 60 och 120 min" },
+      { "run": "27–34 km", "time": "2:50–4:00", "drink": "1,5–2 l", "snickers": "1½–2 bar (75–100 g): ½ per timme" },
+      { "run": "Camino-dag ca 30 km", "time": "5–6 h", "drink": "500 ml/h", "snickers": "2½–3 bar: ½ per timme + lunch" }
+    ],
+    "note": "Tiderna gäller lugnt tempo – med 40 % gång tar passen längre tid, så räkna på klockan, inte km."
+  },
+  "weeks": [
+    {
+      "week": 45, "start": "2026-11-02", "phase": 0, "label": "Bas", "light": false,
+      "total": "54 km", "key": { "label": "Långpass", "value": "17 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: fartlek 6 × 1 min / 1 min + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, lugnt hela vägen", "km": 17, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 8 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "hitta rutinen och första fartleken – snabbt men kontrollerat, inte maxat." }
+    },
+    {
+      "week": 46, "start": "2026-11-09", "phase": 0, "label": "Återhämtning", "light": true,
+      "total": "42 km", "key": { "label": "Långpass", "value": "12 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass Hellas, lugnt", "km": 12, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 5 }
+      ],
+      "energy": { "label": "Energi lör", "text": "Vatten räcker – testa gärna en bit Snickers (12 g) efter 45 min för att vänja magen" },
+      "focus": { "label": "Fokus", "text": "lätt vecka – kroppen bygger av träningen nu." }
+    },
+    {
+      "week": 47, "start": "2026-11-16", "phase": 0, "label": "Bas", "light": false,
+      "total": "54 km", "key": { "label": "Långpass", "value": "17 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: fartlek 7 × 1 min / 1 min + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, lugnt hela vägen", "km": 17, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 8 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "pannlampa och reflex – det är mörkt på hemlöpen nu." }
+    },
+    {
+      "week": 48, "start": "2026-11-23", "phase": 0, "label": "Bas", "light": false,
+      "total": "57 km", "key": { "label": "Långpass", "value": "18 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: fartlek 8 × 1 min / 1 min + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, lugnt hela vägen", "km": 18, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 10 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "söndagen växer till 10 km – håll den riktigt lugn." }
+    },
+    {
+      "week": 49, "start": "2026-11-30", "phase": 0, "label": "Bas", "light": false,
+      "total": "59 km", "key": { "label": "Långpass", "value": "20 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: fartlek 8 × 1 min / 1 min + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas – första 20 km", "km": 20, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 10 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "första 20 km-passet – gå de brantaste stigningarna." }
+    },
+    {
+      "week": 50, "start": "2026-12-07", "phase": 0, "label": "Återhämtning", "light": true,
+      "total": "45 km", "key": { "label": "Långpass", "value": "14 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass Hellas, lugnt", "km": 14, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500 ml SiS GO Electrolyte – ingen Snickers behövs · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "lätt vecka – sov ordentligt i julstressen." }
+    },
+    {
+      "week": 51, "start": "2026-12-14", "phase": 0, "label": "Bas", "light": false,
+      "total": "58 km", "key": { "label": "Långpass", "value": "19 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: fartlek 6 × 2 min / 1 min + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, lugnt hela vägen", "km": 19, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 10 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "sista bygg-veckan före jul – dubbskor om det är isigt." }
+    },
+    {
+      "week": 52, "start": "2026-12-21", "phase": 0, "label": "Jul · flexibel vecka", "light": true,
+      "total": "46 km", "key": { "label": "Långpass", "value": "15 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC om den blir av (alt. 6 km)", "km": 10 },
+        { "text": "Lugnt (zon 2)", "km": 5 },
+        { "text": "Julafton: valfri julaftonsjogg + styrka B", "km": 5 },
+        { "text": "Juldagen: lugnt eller vila", "km": 5 },
+        { "text": "Långpass Hellas, lugnt", "km": 15, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500 ml SiS GO Electrolyte – ingen Snickers behövs · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "inga måsten – flytta pass fritt, men håll löpningen lugn." }
+    },
+    {
+      "week": 53, "start": "2026-12-28", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "55 km", "key": { "label": "Långpass", "value": "18 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Lugnt (zon 2)", "km": 6 },
+        { "text": "Nyårsafton: 6 × 60 s uppför + styrka B", "km": 7 },
+        { "text": "Nyårsdagen: mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, välj kuperade slingor", "km": 18, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 8 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "första backpasset – hårt men kontrollerat, jogga ner." }
+    },
+    {
+      "week": 1, "start": "2027-01-04", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "60 km", "key": { "label": "Långpass", "value": "21 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 7 × 75 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, kuperat – gå alla branta backar", "km": 21, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 10 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "backen är veckans nyckelpass – samma ansträngning på alla." }
+    },
+    {
+      "week": 2, "start": "2027-01-11", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "62 km", "key": { "label": "Långpass", "value": "22 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 8 × 75 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass Hellas, kuperat – gå alla branta backar", "km": 22, "long": true },
+        { "text": "Hammarbybacken: 5 vändor upp/ner, lugnt", "km": 11 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "nedförslöpning i Hammarbybacken – kontrollerat, korta steg." }
+    },
+    {
+      "week": 3, "start": "2027-01-18", "phase": 1, "label": "Återhämtning", "light": true,
+      "total": "46 km", "key": { "label": "Långpass", "value": "15 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass Hellas, lugnt – gå branta backar", "km": 15, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500 ml SiS GO Electrolyte – ingen Snickers behövs · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "lätt vecka – känn efter i vader och hälsenor." }
+    },
+    {
+      "week": 4, "start": "2027-01-25", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "63 km", "key": { "label": "Långpass", "value": "23 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 8 × 90 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass – Snickers + SiS, gå branta backar", "km": 23, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 11 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "träna magen – första halvan Snickers efter 60 min, oavsett hunger." }
+    },
+    {
+      "week": 5, "start": "2027-02-01", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "65 km", "key": { "label": "Långpass", "value": "24 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 10 × 60 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass med ryggsäck – 6 min löp / 4 min gång", "km": 24, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 12 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "lägg in 3–5 korta branta backar mot slutet av långpasset." }
+    },
+    {
+      "week": 6, "start": "2027-02-08", "phase": 1, "label": "Återhämtning", "light": true,
+      "total": "47 km", "key": { "label": "Långpass", "value": "16 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass med ryggsäck, lugnt 60/40", "km": 16, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "lätt vecka – utvärdera hur magen tagit Snickers och SiS." }
+    },
+    {
+      "week": 7, "start": "2027-02-15", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "66 km", "key": { "label": "Långpass", "value": "25 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 10 × 75 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Långpass med ryggsäck – 60/40, gå uppför", "km": 25, "long": true },
+        { "text": "Hammarbybacken: 6–7 vändor upp/ner", "km": 12 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "powerhike uppför med händerna på låren – en loppteknik." }
+    },
+    {
+      "week": 8, "start": "2027-02-22", "phase": 1, "label": "Backe & styrka", "light": false,
+      "total": "67 km", "key": { "label": "Långpass", "value": "26 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 10 × 90 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Längsta vinterpasset – ryggsäck, 60/40", "km": 26, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 12 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO Electrolyte + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "backfasens topp – nästa vecka är lätt." }
+    },
+    {
+      "week": 9, "start": "2027-03-01", "phase": 1, "label": "Återhämtning", "light": true,
+      "total": "49 km", "key": { "label": "Långpass", "value": "18 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass, lugnt – delvis på asfalt och grus", "km": 18, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "vila inför Camino-fasen – välj och testa skor för asfalt och grus." }
+    },
+    {
+      "week": 10, "start": "2027-03-08", "phase": 2, "label": "Camino-specifik", "light": false,
+      "total": "69 km", "key": { "label": "Helgen", "value": "25 + 15 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 8 × 90 s uppför (löp + powerhike) + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Camino-pass: 60/40 med ryggsäck, delvis asfalt", "km": 25, "long": true },
+        { "text": "Dag 2 i rad: 60/40, lugnt", "km": 15, "long": true }
+      ],
+      "energy": { "label": "Energi lör", "text": "1,5 l SiS GO + 1½ Snickers – ½ per timme från 60 min · sön: 1 l GO + 1 bar · REGO" },
+      "focus": { "label": "Fokus", "text": "tid på fötterna, inte fart – 6 min löp / 4 min gång, gå alla backar." }
+    },
+    {
+      "week": 11, "start": "2027-03-15", "phase": 2, "label": "Camino-specifik", "light": false,
+      "total": "72 km", "key": { "label": "Helgen", "value": "26 + 17 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: lugn distans + 6 × 20 s stegring + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Camino-pass med ryggsäck, minst halva på asfalt", "km": 26, "long": true },
+        { "text": "Dag 2 i rad: 60/40 på trötta ben", "km": 17, "long": true }
+      ],
+      "energy": { "label": "Energi lör", "text": "1,5 l SiS GO + 1½ Snickers – ½ per timme från 60 min · sön: 1 l GO + 1 bar · REGO" },
+      "focus": { "label": "Fokus", "text": "testa Camino-skorna på asfalt – skavsår visar sig först efter 20 km." }
+    },
+    {
+      "week": 12, "start": "2027-03-22", "phase": 2, "label": "Mini-Camino · påsk", "light": false,
+      "total": "83 km", "key": { "label": "Fre–sön", "value": "70 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC lugnt (alt. hemlöp 6 km)", "km": 8 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Skärtorsdag: vila, packa ryggsäcken + styrka B", "km": null },
+        { "text": "Långfredag – mini-Camino dag 1: 60/40, ryggsäck", "km": 25, "long": true },
+        { "text": "Mini-Camino dag 2: 60/40, ryggsäck", "km": 25, "long": true },
+        { "text": "Påskdagen – mini-Camino dag 3: 60/40, ryggsäck", "km": 20, "long": true }
+      ],
+      "energy": { "label": "Energi per dag", "text": "1,5 l SiS GO + 1½ Snickers + riktig lunch · REGO och stor middag varje kväll" },
+      "focus": { "label": "Fokus", "text": "generalrepetition – utrustning, mat, skor och hur benen mår dag 3." }
+    },
+    {
+      "week": 13, "start": "2027-03-29", "phase": 2, "label": "Återhämtning", "light": true,
+      "total": "45 km", "key": { "label": "Långpass", "value": "16 km" },
+      "days": [
+        { "text": "Annandag påsk: styrka A (15 min)", "km": null },
+        { "text": "Mikkeller RC lugnt (alt. hemlöp 6 km)", "km": 8 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 5 },
+        { "text": "Hemlöp, lugnt – ingen kvalitet + styrka B", "km": 5 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass Hellas, lugnt", "km": 16, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 6 }
+      ],
+      "energy": { "label": "Energi lör", "text": "500–750 ml SiS GO Electrolyte + ½ Snickers (25 g) efter 60 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "lätt vecka – åtgärda det som skavde under påsken, i skor eller packning." }
+    },
+    {
+      "week": 14, "start": "2027-04-05", "phase": 2, "label": "Camino-specifik · topp", "light": false,
+      "total": "77 km", "key": { "label": "Helgen", "value": "28 + 20 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 8 × 90 s uppför + styrka B", "km": 7 },
+        { "text": "Hemlöp, mycket lugnt", "km": 6 },
+        { "text": "Sista stora: 60/40 med full Camino-packning", "km": 28, "long": true },
+        { "text": "Dag 2 i rad: 60/40, lugnt", "km": 20, "long": true }
+      ],
+      "energy": { "label": "Energi lör", "text": "1,5–2 l SiS GO + 1½–2 Snickers (½ per timme) · sön: 1,5 l GO + 1½ bar · REGO" },
+      "focus": { "label": "Fokus", "text": "sista tunga helgen – efter den är jobbet gjort." }
+    },
+    {
+      "week": 15, "start": "2027-04-12", "phase": 3, "label": "Nedtrappning", "light": true,
+      "total": "53 km", "key": { "label": "Långpass", "value": "18 km" },
+      "days": [
+        { "text": "Styrka A (15 min) – ingen löpning", "km": null },
+        { "text": "Mikkeller RC (alt. hemlöp 6 km)", "km": 10 },
+        { "text": "Hemlöp, lugnt (zon 2)", "km": 6 },
+        { "text": "Hemlöp: 4 × 60 s uppför + styrka B (sista tunga)", "km": 6 },
+        { "text": "Hemlöp, mycket lugnt", "km": 5 },
+        { "text": "Långpass 60/40 med packad ryggsäck, lugnt", "km": 18, "long": true },
+        { "text": "Lugnt, gärna stig", "km": 8 }
+      ],
+      "energy": { "label": "Energi lör", "text": "1 l SiS GO + 1 Snickers (50 g) – ½ vid 60 och 120 min · efteråt: REGO" },
+      "focus": { "label": "Fokus", "text": "packa klart och köp GO-påsar – volymen ner, benen ska kännas pigga." }
+    },
+    {
+      "week": 16, "start": "2027-04-19", "phase": 3, "label": "Avresa & Camino", "light": false,
+      "total": "13 km", "totalLabel": "Före avresa", "key": { "label": "Camino 4 dagar", "value": "ca 120 km" },
+      "days": [
+        { "text": "Styrka A lätt (15 min) – sista passet", "km": null },
+        { "text": "Mikkeller RC lugnt, eller kort", "km": 8 },
+        { "text": "Lugnt med 4 × 20 s stegringslopp", "km": 5 },
+        { "text": "Vila – packa", "km": null },
+        { "text": "23 apr: flyg till Biarritz, tåg till Hendaye, gå till Irun", "km": null },
+        { "text": "Camino dag 1: Irun–San Sebastián", "km": "ca 26", "long": true },
+        { "text": "Camino dag 2", "km": "ca 30", "long": true }
+      ],
+      "energy": { "label": "Energi per dag", "text": "frukost, GO + ½ Snickers per timme, lunch i en by · REGO och tidig middag vid målet" },
+      "focus": { "label": "Mån–tis 26–27 apr", "text": "dag 3–4 till Gernika, ca 30 km per dag – 60 % löp, 40 % gång." }
+    }
+  ]
+}

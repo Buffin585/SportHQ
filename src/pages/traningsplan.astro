@@ -1,8 +1,304 @@
 ---
+// Träningsplan – planen mot Camino del Norte (data/plan.json).
+// Högst upp: den här veckan, med planerade pass och vad du har löpt enligt Strava.
+// Nedanför: faserna, alla veckor (klicka för att se passen) och energiråden.
 import Layout from "../layouts/Layout.astro";
-import ComingSoon from "../components/ComingSoon.astro";
+import PlanWeek from "../components/PlanWeek.astro";
+import plan from "../../data/plan.json";
+import activities from "../../data/activities.json";
+import { buildPlan } from "../lib/plan.js";
+import { formatKm } from "../lib/running.js";
+
+const { weeks, current, daysToGoal } = buildPlan(plan, activities);
+const total = weeks.length;
+const year = current.start.slice(0, 4);
+
+// Hur långt har du kommit den här veckan?
+const percent = current.plannedKm ? Math.min(100, Math.round((current.doneMeters / 1000 / current.plannedKm) * 100)) : 0;
+
+// Rubrikrad över veckan, t.ex. "Bas · 23–29 nov 2026"
+const eyebrow = `${current.label} · ${current.range} ${year}`;
+const countdown =
+  daysToGoal > 1 ? `${daysToGoal} dagar kvar till Camino` : daysToGoal === 1 ? "I morgon börjar Caminon!" : daysToGoal === 0 ? "I dag börjar Caminon!" : "Caminon är gjord";
+
+// Löpt km för en vecka i listan (bara passerade och pågående veckor)
+const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)} km`);
 ---
 
 <Layout title="Träningsplan">
-  <ComingSoon text="Planerade pass och mål inför 2027." />
+  <div class="plan-page">
+    <!-- Den här veckan -->
+    <section class="card now">
+      <div class="now-head">
+        <div>
+          <p class="eyebrow">{eyebrow}</p>
+          <h2 class="week-title">Vecka {current.week}</h2>
+          <p class="sub">
+            Vecka {current.index + 1} av {total} · {countdown}
+            {current.status === "future" && " · planen har inte börjat än"}
+          </p>
+        </div>
+        <div class="boxes">
+          <div class="box dark">
+            <span>{current.totalLabel ?? "Plan"}</span>
+            <strong class="num">{current.total}</strong>
+          </div>
+          <div class="box green">
+            <span>{current.key.label}</span>
+            <strong class="num">{current.key.value}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress">
+        <div class="progress-text">
+          <span>Löpt hittills</span>
+          <strong class="num">{formatKm(current.doneMeters)} av {current.plannedKm} km</strong>
+        </div>
+        <div class="track" role="progressbar" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100">
+          <div class="fill" style={`width: ${percent}%`}></div>
+        </div>
+      </div>
+
+      <PlanWeek week={current} />
+    </section>
+
+    <!-- Faserna -->
+    <h2 class="section-title">Planen</h2>
+    <p class="sub">{plan.intro}</p>
+    <div class="phases">
+      {plan.phases.map((p, i) => (
+        <div class:list={["phase", { active: i === current.phase }]}>
+          <p class="eyebrow">{p.weeks}</p>
+          <h3>{p.name}</h3>
+          <p class="headline">{p.headline}</p>
+          <p class="phase-text">{p.text}</p>
+        </div>
+      ))}
+    </div>
+
+    <!-- Alla veckor -->
+    <section class="card">
+      <h2>Alla veckor</h2>
+      <p class="sub">Klicka på en vecka för att se passen. Grönt = lätt vecka.</p>
+      <div class="week-head" aria-hidden="true">
+        <span>V.</span><span>Datum</span><span>Fas</span><span class="r">Lp</span><span class="r">Plan</span><span class="r">Löpt</span>
+      </div>
+      {weeks.map((w) => (
+        <details class:list={["week", w.status, { light: w.light }]}>
+          <summary>
+            <span class="w num">{w.week}</span>
+            <span class="date">{w.range}</span>
+            <span class="label">
+              {w.label}
+              {w.status === "current" && <span class="now-tag">Nu</span>}
+            </span>
+            <span class="r num lp">{w.key.value.replace(" km", "")}</span>
+            <span class="r num">{w.plannedKm}</span>
+            <span class:list={["r num", { hit: w.status !== "future" && w.doneMeters / 1000 >= w.plannedKm * 0.9 }]}>
+              {doneKm(w)}
+            </span>
+          </summary>
+          <div class="week-body">
+            <PlanWeek week={w} />
+          </div>
+        </details>
+      ))}
+      <p class="foot">Lp = långpass (+ = dagar i rad) · Plan och Löpt i km · Löpt räknar löppass från Strava</p>
+    </section>
+
+    <!-- Principer -->
+    <div class="principles">
+      {plan.principles.map((p) => (
+        <div class="principle">
+          <strong>{p.title}</strong>
+          <span>{p.text}</span>
+        </div>
+      ))}
+    </div>
+
+    <!-- Energi -->
+    <section class="card">
+      <h2>Energi</h2>
+      <p class="sub">{plan.energy.intro}</p>
+      <div class="energy-items">
+        {plan.energy.items.map((e) => (
+          <div class="energy-item">
+            <h3>{e.title}</h3>
+            <p class="headline">{e.headline}</p>
+            <p>{e.text}</p>
+          </div>
+        ))}
+      </div>
+      <div class="table-wrap">
+        <table class="energy-table">
+          <thead>
+            <tr><th>Långpass</th><th>Ca tid</th><th>SiS GO</th><th>Snickers</th></tr>
+          </thead>
+          <tbody>
+            {plan.energy.table.map((r) => (
+              <tr><td>{r.run}</td><td class="num">{r.time}</td><td class="num">{r.drink}</td><td>{r.snickers}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="foot">{plan.energy.note}</p>
+    </section>
+
+    <footer>Mål: {plan.goal}</footer>
+  </div>
 </Layout>
+
+<style>
+  /* Färger för planen – ärvs av PlanWeek-tabellerna också */
+  .plan-page {
+    --plan: #2f6f4f;
+    --plan-soft: #e6f0e9;
+    --energy-soft: #f7e6da;
+  }
+  @media (prefers-color-scheme: dark) {
+    .plan-page {
+      --plan: #6fc195;
+      --plan-soft: #1f2b24;
+      --energy-soft: #33261d;
+    }
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--plan);
+  }
+  h3 { margin: 2px 0 4px; font-size: 1.05rem; }
+  .headline { margin: 0 0 6px; font-weight: 600; font-size: 0.9rem; }
+
+  /* Den här veckan */
+  .now-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .week-title { font-size: 2.4rem; line-height: 1.1; margin: 2px 0 4px; letter-spacing: -0.02em; }
+  .now-head .sub { margin: 0; }
+  .boxes { display: flex; gap: 10px; align-items: flex-start; }
+  .box {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 16px;
+    border-radius: 10px;
+    color: #fff;
+    min-width: 110px;
+  }
+  .box span { font-size: 0.78rem; opacity: 0.8; }
+  .box strong { font-size: 1.6rem; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+  .box.dark { background: #1f2a2e; }
+  .box.green { background: #2f6f4f; }
+
+  .progress { margin-bottom: 18px; }
+  .progress-text { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; color: var(--muted); }
+  .progress-text strong { color: var(--text); }
+  .track { height: 10px; border-radius: 99px; background: var(--bar-empty); overflow: hidden; }
+  .fill { height: 100%; border-radius: 99px; background: var(--plan); }
+
+  /* Faser */
+  .section-title { font-size: 1.15rem; margin: 8px 0 4px; }
+  .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .phase.active { border-top-color: var(--plan); box-shadow: 0 0 0 1px var(--plan); }
+  .phase-text { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+  /* Alla veckor */
+  .week-head, summary {
+    display: grid;
+    grid-template-columns: 2.4em 7.5em 1fr 4.2em 3.2em 4.2em;
+    gap: 8px;
+    align-items: center;
+  }
+  .week-head {
+    padding: 0 10px 8px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  .r { text-align: right; }
+  .week { border-bottom: 1px solid var(--border); }
+  summary {
+    padding: 10px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.95rem;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--bg); }
+  .week.light summary { background: var(--plan-soft); }
+  .week.past summary { color: var(--muted); }
+  .week.current summary { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  .w { font-weight: 600; }
+  .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .now-tag {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    background: var(--accent);
+    color: #fff;
+  }
+  .hit { color: var(--plan); font-weight: 600; }
+  .week-body { padding: 8px 4px 18px; }
+  .foot { margin: 12px 0 0; font-size: 0.82rem; color: var(--muted); }
+
+  /* Principer */
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .principle {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--plan-soft);
+    font-size: 0.88rem;
+  }
+  .principle span { color: var(--muted); }
+
+  /* Energi */
+  .energy-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .energy-item {
+    border: 1px solid var(--border);
+    border-top: 4px solid #c0602f;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .energy-item p:last-child { margin: 0; font-size: 0.85rem; color: var(--muted); }
+  .table-wrap { overflow-x: auto; }
+  .energy-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .energy-table th, .energy-table td { padding: 8px 6px; text-align: left; }
+  .energy-table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .energy-table tbody tr + tr td { border-top: 1px solid var(--border); }
+  .energy-table tbody tr:last-child td { background: var(--energy-soft); }
+
+  footer { color: var(--muted); font-size: 0.85rem; text-align: center; }
+
+  @media (max-width: 760px) {
+    .phases { grid-template-columns: repeat(2, 1fr); }
+    .principles, .energy-items { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .card { padding: 20px 14px; }
+    .week-title { font-size: 2rem; }
+    .boxes { width: 100%; }
+    .box { flex: 1; min-width: 0; }
+    .box strong { font-size: 1.3rem; }
+    /* På mobil: göm datum och långpass i listan så att det får plats */
+    .week-head, summary { grid-template-columns: 2em 1fr 3em 4em; }
+    .week-head span:nth-child(2), .week-head span:nth-child(4), .date, .lp { display: none; }
+    summary { font-size: 0.88rem; }
+  }
+</style>

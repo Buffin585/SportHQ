@@ -1,0 +1,97 @@
+---
+// En veckas pass i träningsplanen: en rad per dag med planerat pass, km
+// och vad du faktiskt har löpt (från Strava). Används både för veckan
+// högst upp och för veckorna i listan nedanför.
+import { formatKm } from "../lib/running.js";
+
+interface Props {
+  week: any; // en vecka från buildPlan() i src/lib/plan.js
+}
+const { week } = Astro.props;
+
+// Vad står i kolumnen "Gjort"?
+function doneText(d) {
+  if (d.meters > 0) return `${formatKm(d.meters)} km`;
+  if (d.strength) return "Styrka";
+  return "";
+}
+// ✓ när du har löpt (eller kört styrka en dag utan planerad löpning)
+function isDone(d) {
+  return d.meters > 0 || (d.strength && d.km === null);
+}
+---
+
+<div class="table-wrap">
+  <table class="plan">
+    <thead>
+      <tr>
+        <th>Dag</th>
+        <th>Pass</th>
+        <th class="r">Plan</th>
+        <th class="r">Gjort</th>
+      </tr>
+    </thead>
+    <tbody>
+      {week.days.map((d) => (
+        <tr class:list={[d.when, { long: d.long }]}>
+          <td class="day">
+            {d.name}
+            {d.when === "today" && <span class="today-tag">I dag</span>}
+          </td>
+          <td class="text">{d.text}</td>
+          <td class="r num">{d.km === null ? "–" : `${d.km} km`}</td>
+          <td class:list={["r num done", { ok: isDone(d), missed: d.when === "past" && !isDone(d) && d.km !== null }]}>
+            {isDone(d) && <span class="check" aria-hidden="true">✓</span>}
+            {doneText(d) || (d.when === "past" && d.km !== null ? "–" : "")}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<p class="energy"><strong>{week.energy.label}:</strong> {week.energy.text}</p>
+<p class="focus"><strong>{week.focus.label}:</strong> {week.focus.text}</p>
+
+<style>
+  .table-wrap { overflow-x: auto; margin: 0 -4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { padding: 9px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  tbody tr + tr td { border-top: 1px solid var(--border); }
+  .r { text-align: right; white-space: nowrap; }
+  .day { width: 3.5em; font-weight: 600; white-space: nowrap; }
+  .text { width: 100%; }
+
+  /* Långpass (och dagar i rad) får grön ton, som i PDF:en */
+  tr.long td { background: var(--plan-soft); }
+  /* Dagens rad */
+  tr.today td { background: var(--accent-soft); }
+  tr.today td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .today-tag {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+  tr.future .done { color: var(--muted); }
+
+  .done.ok { color: var(--plan); font-weight: 600; }
+  .done.missed { color: var(--muted); }
+  .check { margin-right: 4px; }
+
+  .energy {
+    margin: 16px 0 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--energy-soft);
+    font-size: 0.92rem;
+  }
+  .focus { margin: 0; font-size: 0.95rem; }
+
+  @media (max-width: 520px) {
+    table { font-size: 0.86rem; }
+    th, td { padding: 8px 4px; }
+  }
+</style>
