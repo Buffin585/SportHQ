@@ -26,14 +26,37 @@ const complete = checked >= runs.length;
 const firstMissing = runs.findIndex((r) => !(String(r.id) in efforts));
 const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
 
-// Längsta passen: årets 10 och de 10 längsta genom alla år
-const byDistance = [...runs].sort((a, b) => b.distance - a.distance);
-const longestAllTime = byDistance.slice(0, 10);
-const longestThisYear = byDistance.filter((r) => r.start_date_local.startsWith(String(thisYear))).slice(0, 10);
-const allTimeIds = new Set(longestAllTime.map((r) => r.id));
-const longestLists = [
-  { id: "year", label: String(thisYear), runs: longestThisYear },
-  { id: "all", label: "Genom alla år", runs: longestAllTime },
+// Topplistor längst ner: topp 5 i år och topp 5 genom alla år,
+// en gång sorterat på distans och en gång på höjdmeter.
+const TOP = 5;
+const elevation = (r) => r.total_elevation_gain ?? 0;
+function topLists(sortValue) {
+  const sorted = [...runs].sort((a, b) => sortValue(b) - sortValue(a));
+  const allTime = sorted.slice(0, TOP);
+  const thisYearRuns = sorted.filter((r) => r.start_date_local.startsWith(String(thisYear))).slice(0, TOP);
+  return {
+    allTimeIds: new Set(allTime.map((r) => r.id)),
+    lists: [
+      { id: "year", label: String(thisYear), runs: thisYearRuns },
+      { id: "all", label: "Genom alla år", runs: allTime },
+    ],
+  };
+}
+const tops = [
+  {
+    key: "long",
+    title: "Längsta passen",
+    sub: "Topp 5 löppass efter distans",
+    metric: "km",
+    ...topLists((r) => r.distance),
+  },
+  {
+    key: "elev",
+    title: "Mest höjdmeter",
+    sub: "Topp 5 löppass efter höjdmeter",
+    metric: "elev",
+    ...topLists(elevation),
+  },
 ];
 ---
 
@@ -124,55 +147,61 @@ const longestLists = [
     </div>
   </section>
 
-  <section class="card longest">
-    <h2>Längsta passen</h2>
-    <p class="sub">Topp 10 löppass efter distans · <span class="pb-key">orange</span> = även bland de längsta genom alla år</p>
+  {tops.map((t) => (
+    <section class="card top">
+      <h2>{t.title}</h2>
+      <p class="sub">{t.sub} · <span class="pb-key">orange</span> = även topp 5 genom alla år</p>
 
-    <!-- Flikar utan JavaScript: radioknapparna styr vilken lista som syns -->
-    <input type="radio" name="longest" id="tab-year" checked />
-    <input type="radio" name="longest" id="tab-all" />
-    <div class="tabs" role="tablist">
-      {longestLists.map((l) => <label for={`tab-${l.id}`}>{l.label}</label>)}
-    </div>
-
-    {longestLists.map((l) => (
-      <div class:list={["table-wrap", "panel", `panel-${l.id}`]}>
-        {l.runs.length === 0 ? (
-          <p class="empty">Inga löppass än i år.</p>
-        ) : (
-          <table class="long-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Datum</th>
-                <th>km</th>
-                <th>Tid</th>
-                <th>min/km</th>
-                <th>Höjdm</th>
-              </tr>
-            </thead>
-            <tbody>
-              {l.runs.map((r, i) => (
-                <tr>
-                  <td class="rank num">{i + 1}</td>
-                  <td class="what">
-                    <a href={stravaUrl(r)} target="_blank" rel="noopener">
-                      {formatDate(localDate(r))}
-                      <span class="name">{r.name}</span>
-                    </a>
-                  </td>
-                  <td class:list={["num km", { pb: l.id === "year" && allTimeIds.has(r.id) }]}>{formatKm(r.distance)}</td>
-                  <td class="num">{formatDuration(r.moving_time)}</td>
-                  <td class="num">{formatPace(r.distance, r.moving_time)}</td>
-                  <td class="num">{Math.round(r.total_elevation_gain ?? 0)} m</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+      <!-- Flikar utan JavaScript: radioknapparna styr vilken lista som syns -->
+      <input type="radio" name={`tab-${t.key}`} id={`tab-${t.key}-year`} checked />
+      <input type="radio" name={`tab-${t.key}`} id={`tab-${t.key}-all`} />
+      <div class="tabs" role="tablist">
+        {t.lists.map((l) => <label for={`tab-${t.key}-${l.id}`}>{l.label}</label>)}
       </div>
-    ))}
-  </section>
+
+      {t.lists.map((l) => (
+        <div class:list={["table-wrap", "panel", `panel-${l.id}`]}>
+          {l.runs.length === 0 ? (
+            <p class="empty">Inga löppass än i år.</p>
+          ) : (
+            <table class="top-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Datum</th>
+                  <th>km</th>
+                  <th>Tid</th>
+                  <th>min/km</th>
+                  <th>Höjdm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {l.runs.map((r, i) => {
+                  // Orange: årets pass som också är topp 5 genom alla år
+                  const pb = l.id === "year" && t.allTimeIds.has(r.id);
+                  return (
+                    <tr>
+                      <td class="rank num">{i + 1}</td>
+                      <td class="what">
+                        <a href={stravaUrl(r)} target="_blank" rel="noopener">
+                          {formatDate(localDate(r))}
+                          <span class="name">{r.name}</span>
+                        </a>
+                      </td>
+                      <td class:list={["num", { key: t.metric === "km", pb: pb && t.metric === "km" }]}>{formatKm(r.distance)}</td>
+                      <td class="num">{formatDuration(r.moving_time)}</td>
+                      <td class="num">{formatPace(r.distance, r.moving_time)}</td>
+                      <td class:list={["num", { key: t.metric === "elev", pb: pb && t.metric === "elev" }]}>{Math.round(elevation(r))} m</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ))}
+    </section>
+  ))}
 </Layout>
 
 <style>
@@ -199,8 +228,8 @@ const longestLists = [
   .pace { display: block; font-size: 0.78rem; color: var(--muted); }
   a.pb, .pb-key { color: var(--accent); font-weight: 700; }
 
-  /* Längsta passen */
-  .longest input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+  /* Topplistorna (längsta passen, mest höjdmeter) */
+  .top input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
   .tabs label {
     padding: 6px 14px;
@@ -212,20 +241,22 @@ const longestLists = [
     cursor: pointer;
   }
   .tabs label:hover { color: var(--text); }
-  #tab-year:checked ~ .tabs label[for="tab-year"],
-  #tab-all:checked ~ .tabs label[for="tab-all"] {
+  /* Första radioknappen = årets flik, andra = genom alla år */
+  .top input:nth-of-type(1):checked ~ .tabs label:nth-child(1),
+  .top input:nth-of-type(2):checked ~ .tabs label:nth-child(2) {
     background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent);
   }
-  #tab-year:focus-visible ~ .tabs label[for="tab-year"],
-  #tab-all:focus-visible ~ .tabs label[for="tab-all"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .top input:nth-of-type(1):focus-visible ~ .tabs label:nth-child(1),
+  .top input:nth-of-type(2):focus-visible ~ .tabs label:nth-child(2) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .panel { display: none; }
-  #tab-year:checked ~ .panel-year, #tab-all:checked ~ .panel-all { display: block; }
-  .long-table td:nth-child(2), .long-table th:nth-child(2) { text-align: left; width: 100%; }
+  .top input:nth-of-type(1):checked ~ .panel-year,
+  .top input:nth-of-type(2):checked ~ .panel-all { display: block; }
+  .top-table td:nth-child(2), .top-table th:nth-child(2) { text-align: left; width: 100%; }
   .rank { color: var(--muted); width: 1.5em; }
-  .km { font-weight: 600; }
-  .km.pb { color: var(--accent); font-weight: 700; }
+  td.key { font-weight: 600; }
+  td.key.pb { color: var(--accent); font-weight: 700; }
   .name { display: block; font-size: 0.8rem; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 
   @media (max-width: 520px) {
