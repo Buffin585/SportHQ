@@ -32,6 +32,11 @@ const pageTitle = title === "Dashboard" ? "SportHQ" : `${title} · SportHQ`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content="Johans träning, hämtad från Strava" />
+    <!-- Besöksstatistik med GoatCounter (inga kakor). Adressen räknas med värdnamnet,
+         t.ex. "sporthq.duomilia.se/high-score/", så att den inte blandas ihop med duomilia.se.
+         Besök från localhost räknas inte. -->
+    <script is:inline>window.goatcounter = { path: (p) => location.host + p };</script>
+    <script is:inline data-goatcounter="https://buffin77.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   </head>
   <body>
     <div class="app">
