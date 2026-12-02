@@ -31,17 +31,18 @@ export function formatRange(start, end) {
   return m1 === m2 ? `${d1}–${d2} ${MONTHS[m2 - 1]}` : `${d1} ${MONTHS[m1 - 1]}–${d2} ${MONTHS[m2 - 1]}`;
 }
 
-// Vad har jag gjort per dag? { "2026-11-28": { meters: 11034, runs: 1, strength: false }, ... }
+// Vad har jag gjort per dag? { "2026-11-28": { meters: 11034, runs: 1, strength: 0 }, ... }
+// strength = antal styrkepass den dagen
 export function activityByDay(activities) {
   const days = {};
   for (const a of activities) {
     const date = a.start_date_local.slice(0, 10);
-    const day = (days[date] ??= { meters: 0, runs: 0, strength: false });
+    const day = (days[date] ??= { meters: 0, runs: 0, strength: 0 });
     if (RUN_TYPES.includes(a.sport_type)) {
       day.meters += a.distance;
       day.runs++;
     } else if (STRENGTH_TYPES.includes(a.sport_type)) {
-      day.strength = true;
+      day.strength++;
     }
   }
   return days;
@@ -56,13 +57,16 @@ export function buildPlan(plan, activities, today = todayInSweden()) {
     const status = today > end ? "past" : today >= w.start ? "current" : "future";
     const days = w.days.map((d, j) => {
       const date = addDays(w.start, j);
-      const did = done[date] ?? { meters: 0, runs: 0, strength: false };
+      const did = done[date] ?? { meters: 0, runs: 0, strength: 0 };
       const when = date < today ? "past" : date === today ? "today" : "future";
       return { ...d, name: DAY_NAMES[j], date, when, meters: did.meters, strength: did.strength };
     });
     const plannedKm = days.reduce((sum, d) => sum + (typeof d.km === "number" ? d.km : 0), 0);
     const doneMeters = days.reduce((sum, d) => sum + d.meters, 0);
-    return { ...w, index: i, end, range: formatRange(w.start, end), status, days, plannedKm, doneMeters };
+    // Styrka räknas per vecka, så ett flyttat pass räknas oavsett vilken dag du gör det
+    const plannedStrength = days.filter((d) => /styrka/i.test(d.text)).length;
+    const doneStrength = days.reduce((sum, d) => sum + d.strength, 0);
+    return { ...w, index: i, end, range: formatRange(w.start, end), status, days, plannedKm, doneMeters, plannedStrength, doneStrength };
   });
 
   // Veckan att visa högst upp: den pågående, annars den första (före start) eller den sista (efter)

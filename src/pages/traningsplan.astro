@@ -58,6 +58,15 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
         <div class="track" role="progressbar" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100">
           <div class="fill" style={`width: ${percent}%`}></div>
         </div>
+        {current.plannedStrength > 0 && (
+          <div class="progress-text strength">
+            <span>Styrka</span>
+            <strong class="num">
+              {current.doneStrength >= current.plannedStrength && <span class="ok">✓ </span>}
+              {current.doneStrength} av {current.plannedStrength} pass
+            </strong>
+          </div>
+        )}
       </div>
 
       <PlanWeek week={current} />
@@ -82,7 +91,7 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
       <h2>Alla veckor</h2>
       <p class="sub">Klicka på en vecka för att se passen. Grönt = lätt vecka.</p>
       <div class="week-head" aria-hidden="true">
-        <span>V.</span><span>Datum</span><span>Fas</span><span class="r">Lp</span><span class="r">Plan</span><span class="r">Löpt</span>
+        <span>V.</span><span>Datum</span><span>Fas</span><span class="r">Lp</span><span class="r">Plan</span><span class="r">Löpt</span><span class="r">Styrka</span>
       </div>
       {weeks.map((w) => (
         <details class:list={["week", w.status, { light: w.light }]}>
@@ -98,13 +107,16 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
             <span class:list={["r num", { hit: w.status !== "future" && w.doneMeters / 1000 >= w.plannedKm * 0.9 }]}>
               {doneKm(w)}
             </span>
+            <span class:list={["r num", { hit: w.status !== "future" && w.plannedStrength > 0 && w.doneStrength >= w.plannedStrength }]}>
+              {w.status === "future" ? "" : `${w.doneStrength}/${w.plannedStrength}`}
+            </span>
           </summary>
           <div class="week-body">
             <PlanWeek week={w} />
           </div>
         </details>
       ))}
-      <p class="foot">Lp = långpass (+ = dagar i rad) · Plan och Löpt i km · Löpt räknar löppass från Strava</p>
+      <p class="foot">Lp = långpass (+ = dagar i rad) · Plan och Löpt i km · Löpt räknar löppass från Strava · Styrka = gjorda av planerade styrkepass, oavsett dag</p>
     </section>
 
     <!-- Principer -->
@@ -198,6 +210,8 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
   .progress-text strong { color: var(--text); }
   .track { height: 10px; border-radius: 99px; background: var(--bar-empty); overflow: hidden; }
   .fill { height: 100%; border-radius: 99px; background: var(--plan); }
+  .progress-text.strength { margin: 10px 0 0; }
+  .strength .ok { color: var(--plan); }
 
   /* Faser */
   .section-title { font-size: 1.15rem; margin: 8px 0 4px; }
@@ -215,7 +229,7 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
   /* Alla veckor */
   .week-head, summary {
     display: grid;
-    grid-template-columns: 2.4em 7.5em 1fr 4.2em 3.2em 4.2em;
+    grid-template-columns: 2.4em 7.5em 1fr 4.2em 3.2em 4.2em 3.6em;
     gap: 8px;
     align-items: center;
   }
@@ -297,7 +311,7 @@ const doneKm = (w) => (w.status === "future" ? "" : `${formatKm(w.doneMeters, 0)
     .box { flex: 1; min-width: 0; }
     .box strong { font-size: 1.3rem; }
     /* På mobil: göm datum och långpass i listan så att det får plats */
-    .week-head, summary { grid-template-columns: 2em 1fr 3em 4em; }
+    .week-head, summary { grid-template-columns: 2em 1fr 2.6em 3.6em 3em; gap: 6px; }
     .week-head span:nth-child(2), .week-head span:nth-child(4), .date, .lp { display: none; }
     summary { font-size: 0.88rem; }
   }

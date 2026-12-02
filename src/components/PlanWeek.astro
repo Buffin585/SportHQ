@@ -9,15 +9,16 @@ interface Props {
 }
 const { week } = Astro.props;
 
-// Vad står i kolumnen "Gjort"?
+// Vad står i kolumnen "Gjort"? Allt du gjort den dagen, t.ex. "5,5 km + Styrka"
 function doneText(d) {
-  if (d.meters > 0) return `${formatKm(d.meters)} km`;
-  if (d.strength) return "Styrka";
-  return "";
+  const parts = [];
+  if (d.meters > 0) parts.push(`${formatKm(d.meters)} km`);
+  if (d.strength > 0) parts.push("Styrka");
+  return parts.join(" + ");
 }
 // ✓ när du har löpt (eller kört styrka en dag utan planerad löpning)
 function isDone(d) {
-  return d.meters > 0 || (d.strength && d.km === null);
+  return d.meters > 0 || (d.strength > 0 && d.km === null);
 }
 ---
 
