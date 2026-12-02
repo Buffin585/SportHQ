@@ -156,10 +156,16 @@ const details = [
         const points = window.decodePolyline(el.dataset.polyline);
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
         const map = L.map(el, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+        // OpenStreetMap (gratis, ingen nyckel), men gjord grå så att den orange rutten syns tydligt.
+        // I mörkt läge vänds färgerna så att kartan blir mörkgrå.
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         }).addTo(map);
+        const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        map.getPane("tilePane").style.filter = dark
+          ? "grayscale(1) invert(1) brightness(0.85) contrast(0.9)"
+          : "grayscale(1) brightness(1.05) contrast(0.85)";
         const line = L.polyline(points, { color: accent, weight: 4, opacity: 0.9 }).addTo(map);
         map.fitBounds(line.getBounds(), { padding: [16, 16] });
       })();
