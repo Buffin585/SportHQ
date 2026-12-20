@@ -198,6 +198,17 @@
     "limitKm": 650
   },
   {
+    "id": "g35692015",
+    "type": "shoe",
+    "name": "Topo Athletic Ultradventure 5 Orange",
+    "brand": "Topo Athletic",
+    "model": "Ultradventure 5",
+    "nickname": "Orange",
+    "retired": false,
+    "km": 0,
+    "limitKm": 650
+  },
+  {
     "id": "g3799553",
     "type": "shoe",
     "name": "New Balance Vongo v3 US 9.5",
