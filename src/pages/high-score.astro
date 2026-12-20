@@ -26,6 +26,25 @@ const complete = checked >= runs.length;
 const firstMissing = runs.findIndex((r) => !(String(r.id) in efforts));
 const oldestChecked = firstMissing > 0 ? runs[firstMissing - 1] : null;
 
+// Total volym per år: summera alla löppass år för år, nyast först.
+const volumeByYear = {};
+for (const r of runs) {
+  const y = r.start_date_local.slice(0, 4);
+  volumeByYear[y] ??= { year: y, count: 0, distance: 0, time: 0, elev: 0 };
+  volumeByYear[y].count += 1;
+  volumeByYear[y].distance += r.distance;
+  volumeByYear[y].time += r.moving_time;
+  volumeByYear[y].elev += r.total_elevation_gain ?? 0;
+}
+const volumes = Object.values(volumeByYear).sort((a, b) => b.year.localeCompare(a.year));
+// Högsta värdet i varje kolumn blir orange
+const volumeMax = Object.fromEntries(
+  ["count", "distance", "time", "elev"].map((k) => [k, Math.max(...volumes.map((v) => v[k]))]),
+);
+// sekunder → "123:45" (timmar:minuter)
+const formatHours = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
+const formatInt = (n) => Math.round(n).toLocaleString("sv-SE");
+
 // Topplistor längst ner: topp 5 för varje år (i år + tre år bakåt) och topp 5
 // genom alla år, en gång sorterat på distans och en gång på höjdmeter.
 const TOP = 5;
@@ -162,6 +181,35 @@ const tops = [
     </div>
   </section>
 
+  <section class="card">
+    <h2>Total volym per år</h2>
+    <p class="sub">Alla löppass · tid = rörelsetid · <span class="pb-key">orange</span> = bästa året</p>
+    <div class="table-wrap">
+      <table class="volume">
+        <thead>
+          <tr>
+            <th>År</th>
+            <th>Pass</th>
+            <th>km</th>
+            <th>Tid (h)</th>
+            <th>Höjdm</th>
+          </tr>
+        </thead>
+        <tbody>
+          {volumes.map((v) => (
+            <tr>
+              <td class="dist">{v.year}</td>
+              <td class:list={["num", { best: v.count === volumeMax.count }]}>{v.count}</td>
+              <td class:list={["num", { best: v.distance === volumeMax.distance }]}>{formatInt(v.distance / 1000)}</td>
+              <td class:list={["num", { best: v.time === volumeMax.time }]}>{formatHours(v.time)}</td>
+              <td class:list={["num", { best: v.elev === volumeMax.elev }]}>{formatInt(v.elev)} m</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   {tops.map((t) => (
     <section class="card top">
       <h2>{t.title}</h2>
@@ -244,6 +292,7 @@ const tops = [
   .empty { color: var(--muted); }
   .pace { display: block; font-size: 0.78rem; color: var(--muted); }
   a.pb, .pb-key { color: var(--accent); font-weight: 700; }
+  td.best { color: var(--accent); font-weight: 700; }
 
   /* Topplistorna (längsta passen, mest höjdmeter) */
   .top input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
