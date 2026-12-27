@@ -12,11 +12,15 @@ export const DISTANCES = [
   { key: "Marathon", label: "Maraton", meters: 42195 },
 ];
 
+// Bara löppass räknas. Ett pass kan ha bästa tider sparade och sedan ändras till cykling i Strava.
+const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
+const isRun = (activity) => RUN_TYPES.includes(activity.sport_type);
+
 // Snabbaste passet för varje distans, totalt och per år.
 // Svarar med en rad per distans: { ...distans, allTime, byYear: { 2026: {...}, ... } }
 // där varje rekord är { seconds, activity } eller null.
 export function personalRecords(activities, efforts, years) {
-  const byId = new Map(activities.map((a) => [String(a.id), a]));
+  const byId = new Map(activities.filter(isRun).map((a) => [String(a.id), a]));
 
   return DISTANCES.map((distance) => {
     let allTime = null;
@@ -45,9 +49,9 @@ export const stravaUrl = (activity) => `https://www.strava.com/activities/${acti
 // "pb" = nytt personbästa genom alla år, "year" = årsbästa (men inte personbästa).
 export function highScoresFor(activity, activities, efforts) {
   const mine = efforts[String(activity.id)];
-  if (!mine) return [];
+  if (!mine || !isRun(activity)) return [];
 
-  const startOf = new Map(activities.map((a) => [String(a.id), a.start_date_local]));
+  const startOf = new Map(activities.filter(isRun).map((a) => [String(a.id), a.start_date_local]));
   const year = activity.start_date_local.slice(0, 4);
   const earlier = Object.entries(efforts).filter(([id]) => {
     const start = startOf.get(id);
@@ -56,9 +60,8 @@ export function highScoresFor(activity, activities, efforts) {
 
   // Är alla tidigare löppass kontrollerade? Annars kan ett äldre rekord saknas,
   // och då säger vi inte "personbästa" (eller "årsbästa" om det gäller samma år).
-  const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"];
   const unchecked = activities.filter(
-    (a) => RUN_TYPES.includes(a.sport_type) && !a.manual && a.start_date_local < activity.start_date_local && !(String(a.id) in efforts),
+    (a) => isRun(a) && !a.manual && a.start_date_local < activity.start_date_local && !(String(a.id) in efforts),
   );
   const allChecked = unchecked.length === 0;
   const yearChecked = !unchecked.some((a) => a.start_date_local.startsWith(year));
