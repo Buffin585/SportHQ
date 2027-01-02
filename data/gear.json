@@ -40,7 +40,7 @@
     "model": "Hierro v7 Trail (US9.5)",
     "nickname": "Hållnäs",
     "retired": false,
-    "km": 303,
+    "km": 313,
     "limitKm": 400
   },
   {
@@ -194,7 +194,7 @@
     "model": "Ocean 860 v15 (US9.5)",
     "nickname": "Hemma",
     "retired": false,
-    "km": 137.7,
+    "km": 127.7,
     "limitKm": 650
   },
   {
